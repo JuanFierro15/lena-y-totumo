@@ -1279,6 +1279,10 @@ async function probarSenal(senal: 'SIGINT' | 'SIGTERM', codigoEsperado: number):
   const exitOriginal = process.exit;
   const codigos: Array<number | undefined> = [];
   let promesa: Promise<number> | undefined;
+  // Playwright cierra su navegador con estas señales y la prueba siguiente se
+  // quedaría sin él: sus oyentes se apartan mientras se emite la del script.
+  const oyentesAjenos = process.listeners(senal);
+  for (const oyente of oyentesAjenos) process.removeListener(senal, oyente);
   try {
     promesa = modulo.ejecutarCli([], repo);
     await esperarHasta(() => existsSync(marcadorInicio), 5000);
@@ -1299,6 +1303,7 @@ async function probarSenal(senal: 'SIGINT' | 'SIGTERM', codigoEsperado: number):
     expect(existsSync(marcadorVivo)).toBe(false);
   } finally {
     process.exit = exitOriginal;
+    for (const oyente of oyentesAjenos) process.on(senal, oyente);
     if (envInicio === undefined) delete process.env.FAKE_CLI_MARCADOR_INICIO;
     else process.env.FAKE_CLI_MARCADOR_INICIO = envInicio;
     if (envVivo === undefined) delete process.env.FAKE_CLI_MARCADOR_VIVO;
