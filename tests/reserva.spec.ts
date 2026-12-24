@@ -287,13 +287,38 @@ test.describe('formulario del sitio', () => {
     await expect(personas(page)).toHaveAttribute('inputmode', 'numeric');
     await expect(personas(page)).toHaveAttribute('name', 'personas');
 
-    const cajas = [];
-    for (const id of ['servicio', 'fecha', 'personas', 'mensaje']) {
-      cajas.push((await page.locator(`#form-${id}`).boundingBox())!);
+    const medir = async () => {
+      const cajas = [];
+      for (const id of ['servicio', 'fecha', 'personas', 'mensaje']) {
+        cajas.push((await page.locator(`#form-${id}`).boundingBox())!);
+      }
+      return cajas;
+    };
+
+    // Desde 761 px el día y las personas van lado a lado, dentro del ancho del selector.
+    for (const ancho of [761, 1280]) {
+      await page.setViewportSize({ width: ancho, height: 720 });
+      const [selector, dia, cuantas, texto] = await medir();
+      expect(dia.y, `${ancho}px`).toBeGreaterThan(selector.y + selector.height);
+      expect(cuantas.y, `${ancho}px`).toBe(dia.y);
+      expect(cuantas.height, `${ancho}px`).toBeCloseTo(dia.height, 0);
+      expect(cuantas.x, `${ancho}px`).toBeGreaterThan(dia.x + dia.width);
+      expect(dia.x, `${ancho}px`).toBeCloseTo(selector.x, 0);
+      expect(cuantas.x + cuantas.width, `${ancho}px`).toBeCloseTo(selector.x + selector.width, 0);
+      expect(texto.y, `${ancho}px`).toBeGreaterThan(dia.y + dia.height);
     }
+
+    // Hasta 760 px siguen uno debajo del otro y tan anchos como el selector.
+    await page.setViewportSize({ width: 760, height: 720 });
+    const cajas = await medir();
     for (let indice = 1; indice < cajas.length; indice += 1) {
       expect(cajas[indice].y).toBeGreaterThan(cajas[indice - 1].y + cajas[indice - 1].height);
     }
+    for (const caja of [cajas[1], cajas[2]]) {
+      expect(caja.width).toBeCloseTo(cajas[0].width, 0);
+      expect(caja.x).toBeCloseTo(cajas[0].x, 0);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     await servicio(page).focus();
     const recorrido = ['form-servicio'];
@@ -697,8 +722,23 @@ test.describe('formulario del sitio', () => {
           const caja = (await campo.boundingBox())!;
           expect(caja.height, `${ancho}px ${estado}`).toBeGreaterThanOrEqual(44);
           expect(caja.height, `${ancho}px ${estado}`).toBeCloseTo(altoEsperado, 0);
-          expect(caja.width, `${ancho}px ${estado}`).toBeCloseTo(referencia.width, 0);
-          expect(caja.x, `${ancho}px ${estado}`).toBeCloseTo(referencia.x, 0);
+          // Hasta 760 px van tan anchos como el selector.
+          if (ancho <= 760) {
+            expect(caja.width, `${ancho}px ${estado}`).toBeCloseTo(referencia.width, 0);
+            expect(caja.x, `${ancho}px ${estado}`).toBeCloseTo(referencia.x, 0);
+          }
+        }
+        // Desde 761 px van lado a lado, alineados arriba y dentro del ancho del selector.
+        if (ancho > 760) {
+          const dia = (await fecha(page).boundingBox())!;
+          const cuantas = (await personas(page).boundingBox())!;
+          expect(cuantas.y, `${ancho}px ${estado}`).toBe(dia.y);
+          expect(cuantas.x, `${ancho}px ${estado}`).toBeGreaterThan(dia.x + dia.width);
+          expect(dia.x, `${ancho}px ${estado}`).toBeCloseTo(referencia.x, 0);
+          expect(cuantas.x + cuantas.width, `${ancho}px ${estado}`).toBeCloseTo(
+            referencia.x + referencia.width,
+            0,
+          );
         }
         await page
           .locator('#contacto')

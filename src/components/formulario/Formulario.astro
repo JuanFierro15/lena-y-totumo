@@ -22,7 +22,7 @@ const aviso = vigente('aviso-privacidad');
 function enlacesEnNuevaPestana(html: string): string {
   return html
     .replace(/<a(?=\s)/g, '<a target="_blank" rel="noopener"')
-    .replace(/<\/a>/g, ' <span class="solo-lectores">(abre en una pestaña nueva)</span></a>');
+    .replace(/<\/a>/g, '<span class="solo-lectores"> (abre en una pestaña nueva)</span></a>');
 }
 
 const avisoHtml = enlacesEnNuevaPestana(resaltarMarcas(aviso.html));
@@ -270,6 +270,28 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
     padding-block: 0;
   }
 
+  /* Flecha propia, dibujada con degradados: sin imagen. */
+  select.formulario__control {
+    appearance: none;
+    padding-inline-end: 3rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--color-texto) 50%),
+      linear-gradient(135deg, var(--color-texto) 50%, transparent 50%);
+    background-position:
+      right calc(1.1rem + 0.375rem) center,
+      right 1.1rem center;
+    background-size: 0.375rem 0.375rem;
+    background-repeat: no-repeat;
+  }
+
+  /* Con los colores forzados los degradados no cambian de color: vuelve la flecha del sistema. */
+  @media (forced-colors: active) {
+    select.formulario__control {
+      appearance: auto;
+      background-image: none;
+    }
+  }
+
   textarea.formulario__control {
     height: 6.5rem;
     resize: vertical;
@@ -299,14 +321,14 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
 
   .formulario__casillas {
     display: grid;
-    gap: var(--espacio-4);
+    gap: var(--espacio-5);
   }
 
   .formulario__casilla {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--espacio-2) var(--espacio-5);
-    align-items: center;
+    gap: var(--espacio-1) var(--espacio-5);
+    align-items: start;
   }
 
   /* La casilla se ve de 22 px; la zona de toque sigue siendo de 48 px. */
@@ -316,7 +338,8 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
     place-content: center;
     width: var(--espacio-7);
     height: var(--espacio-7);
-    margin: 0 -0.8125rem;
+    /* Sube hasta que su centro quede en el de la primera línea de la frase. */
+    margin: calc((1.45 * var(--texto-base) - var(--espacio-7)) / 2) -0.8125rem 0;
     background: transparent;
     border: 0;
     border-radius: var(--radio-boton);
@@ -338,6 +361,10 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
     border-radius: var(--radio-boton);
   }
 
+  .formulario__casilla-control[aria-invalid='true']::before {
+    border: 2px solid var(--color-error);
+  }
+
   .formulario__casilla-control::after {
     width: var(--espacio-4);
     height: var(--espacio-4);
@@ -352,10 +379,8 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
 
   .formulario__casilla-texto {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--espacio-1) var(--espacio-3);
-    min-height: var(--espacio-7);
+    flex-direction: column;
+    align-items: flex-start;
     font-size: var(--texto-base);
     line-height: 1.45;
     overflow-wrap: anywhere;
@@ -373,7 +398,7 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
   }
 
   .formulario__casilla .formulario__error {
-    grid-column: 1 / -1;
+    grid-column: 2;
   }
 
   .formulario__trampa {
@@ -485,6 +510,13 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
     display: inline;
     padding-block: var(--espacio-4);
     color: var(--color-primario);
+  }
+
+  /* El día y las personas van lado a lado. */
+  @media (min-width: 761px) {
+    .formulario__formulario > [data-reserva] {
+      grid-column: auto;
+    }
   }
 
   @media (max-width: 760px) {
@@ -979,10 +1011,15 @@ const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
     });
     otraBoton.addEventListener('click', reiniciarFormulario);
 
-    actualizarMensajeOpcional();
+    function ponerAlDia(): void {
+      actualizarMensajeOpcional();
+      actualizarCamposReserva();
+    }
+
+    ponerAlDia();
     // Al volver atrás, el navegador restaura el selector después de este guion:
-    // los campos se sincronizan cuando la página ya se muestra.
-    window.addEventListener('pageshow', actualizarCamposReserva);
+    // se pone al día otra vez cuando la página ya se muestra.
+    window.addEventListener('pageshow', ponerAlDia);
   }
 
   iniciar();

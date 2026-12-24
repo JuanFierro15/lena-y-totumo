@@ -15,7 +15,7 @@ import brasas from '../../assets/fotos/brasas.jpg';
   </div>
   <div class="ancho">
     <div class="brasas__texto">
-      <h2 id="horno-titulo">Mientras Neiva duerme, el horno trabaja</h2>
+      <h2 id="horno-titulo">Mientras Neiva duerme, <span class="junto">el horno trabaja</span></h2>
       <p>
         El asado pasa la noche entera con leña, como lo hacía la mamá de la dueña. Once años con el
         mismo horno, y nunca recalentamos lo del día anterior.
@@ -53,6 +53,11 @@ import brasas from '../../assets/fotos/brasas.jpg';
   h2 {
     margin-bottom: 1.75rem;
     font-size: var(--texto-relato);
+  }
+
+  /* Baja entera a la línea siguiente; solo se parte si no cabe en una. */
+  .junto {
+    display: inline-block;
   }
 
   p {

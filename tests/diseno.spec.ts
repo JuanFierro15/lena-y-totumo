@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { compilar, crearCopia } from './apoyo/copia.ts';
+import { horasJuntas } from '../src/lib/texto.ts';
 
 // Domingo a mediodía en Colombia: abierto.
 const DOMINGO = new Date('2027-01-17T12:00:00-05:00');
@@ -125,7 +126,7 @@ test('D3. En computador la portada reparte estado, botón y dirección, y en cel
 }) => {
   await abrir(page);
   const menu = page.locator('.hero nav ul a');
-  await expect(menu).toHaveText(['Carta', 'Cómo llegar', 'Reservar grupo']);
+  await expect(menu).toHaveText(['Carta', 'Cómo llegar', 'Reservar grupo'], { useInnerText: true });
   const texto = page.locator('.pie-portada p').first();
   await expect(texto).toHaveCSS('font-size', '18px');
   const estado = page.locator('#estado-hoy');
@@ -145,7 +146,7 @@ test('D3. En computador la portada reparte estado, botón y dirección, y en cel
   expect(Math.abs(titulo.x + titulo.width / 2 - 720)).toBeLessThanOrEqual(1);
 
   await abrir(page, 390, 844);
-  await expect(menu.filter({ visible: true })).toHaveText(['Carta']);
+  await expect(menu.filter({ visible: true })).toHaveText(['Carta', 'Grupos'], { useInnerText: true });
   await expect(texto).toHaveCSS('font-size', '17px');
   // El horno mide el 158 % del ancho y el paisaje el 78 %.
   expect((await caja(page.locator('.boca'))).width).toBeCloseTo(616.2, 0);
@@ -153,7 +154,7 @@ test('D3. En computador la portada reparte estado, botón y dirección, y en cel
   await expect(direccion).toBeHidden();
   const [ancho, debajo] = await Promise.all([boton, estado].map(caja));
   expect(ancho.width).toBe(350);
-  expect(debajo.y).toBeGreaterThan(ancho.y + ancho.height);
+  expect(debajo.y + debajo.height).toBeLessThan(ancho.y);
   expect(debajo.x + debajo.width / 2).toBeCloseTo(195, 0);
 });
 
@@ -351,7 +352,7 @@ test('D6. Con Tab se recorre la portada en orden, con foco ámbar sobre lo oscur
     ['Reservar grupo', AMBAR],
     ['Cómo llegar', AMBAR],
     ['Abrir el mapa', TEJA],
-    ['Somos 8 o más', TEJA],
+    ['Reservar para 8 o más', TEJA],
     ['Pregúntanos cómo llegar por WhatsApp', TEJA],
     ['form-nombre', TEJA],
     ['form-telefono', TEJA],
@@ -375,7 +376,7 @@ test('D6. Con Tab se recorre la portada en orden, con foco ámbar sobre lo oscur
       const elemento = document.activeElement as HTMLElement;
       const estilo = getComputedStyle(elemento);
       return {
-        nombre: elemento.id || elemento.textContent!.replace(/\s+/g, ' ').trim(),
+        nombre: elemento.id || elemento.innerText.replace(/\s+/g, ' ').trim(),
         estilo: estilo.outlineStyle,
         color: estilo.outlineColor,
       };
@@ -418,8 +419,11 @@ test('D8. La carta pone cinco platos con foto en dos columnas, los demás en la 
     await textosDe(page, id);
   }
   // Las formas de la referencia: ancho entre alto.
+  // La del asado es la alta: parte de 3:4 y crece hasta cerrar su columna.
+  const alta = await caja(page.locator('[data-plato="asado"] img'));
+  expect(alta.width / alta.height).toBeLessThan(0.75);
+  expect(alta.width / alta.height).toBeGreaterThan(0.7);
   for (const [id, forma] of [
-    ['asado', 3 / 4],
     ['sancocho', 4 / 3.1],
     ['compartir', 1.5],
     ['costilla', 1.5],
@@ -678,7 +682,7 @@ test('D16. El formulario va en dos columnas en computador y la casilla marcada s
   expect((await caja(telefono)).y).toBeGreaterThan((await caja(nombre)).y);
 });
 
-test('D18. En celular todo va en una columna, con los botones a lo ancho y la fila en dos', async ({
+test('D18. En celular todo va en una columna, con los botones a lo ancho', async ({
   page,
 }) => {
   await abrir(page, 390, 844);
@@ -699,18 +703,16 @@ test('D18. En celular todo va en una columna, con los botones a lo ancho y la fi
   expect((await caja(page.getByRole('link', { name: 'Abrir el mapa' }))).width).toBe(350);
   expect((await caja(page.getByRole('button', { name: 'Enviar solicitud' }))).width).toBe(350);
   const fila = await Promise.all((await page.locator('#carta .fila li').all()).map(caja));
-  expect(fila[1].y).toBe(fila[0].y);
-  expect(fila[2].y).toBeGreaterThan(fila[0].y);
+  expect(fila[1].y).toBeGreaterThan(fila[0].y + fila[0].height);
+  expect(fila[2].y).toBeGreaterThan(fila[1].y + fila[1].height);
 
-  // El velo de los textos de abajo no le cae encima al botón de la portada.
+  // El degradado de la base no le cae encima al botón de la portada.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const boton = await caja(page.locator('.hero .boton-portada'));
   const borde = { x: boton.x + 8, y: boton.y + boton.height - 8, width: boton.width - 16, height: 6 };
-  const conVelo = await page.screenshot({ clip: borde });
-  await page.addStyleTag({
-    content: '.pie-portada p{background:none!important;box-shadow:none!important}',
-  });
-  expect((await page.screenshot({ clip: borde })).equals(conVelo)).toBe(true);
+  const conDegradado = await page.screenshot({ clip: borde });
+  await page.addStyleTag({ content: '.hero::after{display:none!important}' });
+  expect((await page.screenshot({ clip: borde })).equals(conDegradado)).toBe(true);
 });
 
 test('D19. Los botones y los enlaces del menú responden al cursor', async ({ page }) => {
@@ -839,6 +841,11 @@ for (const { caso, ids, nuevo, columnas, fila, formas } of CARTAS) {
       }
       await expect(page.locator('#carta [data-plato]')).toHaveCount(ids.length + (nuevo ? 1 : 0));
       await expect(page.locator('#carta .fila')).toHaveCount(fila.length === 0 ? 0 : 1);
+      await expect(page.locator('#carta .rejilla')).toHaveCount(columnas.length === 0 ? 0 : 1);
+      if (columnas.length === 0) {
+        // Sin rejilla, la fila no arrastra la separación que llevaba debajo de ella.
+        await expect(page.locator('#carta .fila')).toHaveCSS('margin-top', '0px');
+      }
       if (nuevo) {
         await expect(page.locator('[data-plato="mojarra"] span')).toHaveText(['Mojarra', '$27.000']);
       }
@@ -858,3 +865,477 @@ for (const { caso, ids, nuevo, columnas, fila, formas } of CARTAS) {
     }
   });
 }
+
+// ---- Arreglos de la revisión de diseño ----
+
+test('D21. En celular el estado va encima del botón, con su texto más grande', async ({ page }) => {
+  await abrir(page, 760, 900, MARTES);
+  const estado = page.locator('#estado-hoy');
+  await expect(estado).toHaveText(CERRADO);
+  await expect(estado).toHaveCSS('font-size', '19.2px');
+  const boton = await caja(page.locator('.hero .boton-portada'));
+  const textos = await caja(page.locator('.pie-portada p').first());
+  expect(textos.y + textos.height).toBeLessThan(boton.y);
+
+  await abrir(page, 761, 900, MARTES);
+  await expect(estado).toHaveCSS('font-size', '18px');
+
+  // El horno queda al 16 % de la base y, en pantallas bajas, nunca a menos de 9.5rem.
+  for (const [ancho, alto, suelo] of [
+    [390, 1000, 160],
+    [360, 640, 152],
+  ]) {
+    await abrir(page, ancho, alto);
+    const portada = await caja(page.locator('.hero'));
+    const boca = await caja(page.locator('.boca'));
+    expect(portada.y + portada.height - (boca.y + boca.height), `${ancho}×${alto}`).toBeCloseTo(
+      suelo,
+      0,
+    );
+  }
+});
+
+test('D22. El menú lleva a la reserva con un solo enlace: "Grupos" en celular y "Reservar grupo" en lo demás', async ({
+  page,
+}) => {
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  for (const [ancho, visibles, oculto] of [
+    [320, ['Carta', 'Grupos'], 'Reservar grupo'],
+    [760, ['Carta', 'Grupos'], 'Reservar grupo'],
+    [761, ['Carta', 'Cómo llegar', 'Reservar grupo'], 'Grupos'],
+  ] as const) {
+    await abrir(page, ancho, 800);
+    await expect(menu.locator('a[href="#contacto"]')).toHaveCount(1);
+    await expect(menu.locator('ul a').filter({ visible: true })).toHaveText([...visibles], {
+      useInnerText: true,
+    });
+    await expect(
+      menu.getByRole('link', { name: visibles[visibles.length - 1], exact: true }),
+    ).toHaveCount(1);
+    await expect(menu.getByRole('link', { name: oculto })).toHaveCount(0);
+  }
+});
+
+/** Cuántos renglones ocupa cada hora escrita dentro de los elementos. */
+async function renglonesDeLasHoras(page: Page): Promise<Array<{ hora: string; renglones: number }>> {
+  return page.evaluate(() => {
+    const horas: Array<{ hora: string; renglones: number }> = [];
+    const patron = /\d{1,2}:\d{2}\s+(?:[ap]\.\s+m\.|de\s+la\s+(?:mañana|tarde))/g;
+    for (const elemento of document.querySelectorAll<HTMLElement>(
+      '#estado-hoy, #llegar dd, #llegar .datos__relato',
+    )) {
+      // Tan angosto que el texto se parte en cada sitio donde se pueda.
+      elemento.style.width = '1px';
+      const nodos = document.createTreeWalker(elemento, NodeFilter.SHOW_TEXT);
+      for (let nodo = nodos.nextNode(); nodo; nodo = nodos.nextNode()) {
+        for (const hallazgo of nodo.textContent!.matchAll(patron)) {
+          const rango = document.createRange();
+          rango.setStart(nodo, hallazgo.index);
+          rango.setEnd(nodo, hallazgo.index + hallazgo[0].length);
+          const tops = [...rango.getClientRects()].map((caja) => Math.round(caja.top));
+          horas.push({ hora: hallazgo[0].replace(/\s+/g, ' '), renglones: new Set(tops).size });
+        }
+      }
+    }
+    return horas;
+  });
+}
+
+test('D23. Ninguna hora se parte entre líneas, ni con el texto lo más angosto posible', async ({
+  page,
+}) => {
+  await abrir(page, 390, 844, MARTES);
+  const unRenglon = (hora: string) => ({ hora, renglones: 1 });
+  expect(await renglonesDeLasHoras(page)).toEqual(
+    [
+      '11:30 a. m.', // el estado de la portada
+      '11:30 de la mañana',
+      '5:00 de la tarde',
+      '11:30 a. m.', // "Hoy"
+      '11:30 a. m.', // el horario
+      '5:00 p. m.',
+    ].map(unRenglon),
+  );
+});
+
+test('D41. horasJuntas une solo lo que va detrás de una hora', () => {
+  expect(horasJuntas('turno a. m.')).toBe('turno a. m.');
+  expect(horasJuntas('de 11:30 a. m. a 5:00 p. m.')).toBe(
+    'de 11:30\u00a0a.\u00a0m. a 5:00\u00a0p.\u00a0m.',
+  );
+});
+
+test('D24. La base de la portada es un solo degradado a todo el ancho, sin velos en los textos', async ({
+  page,
+}) => {
+  await abrir(page, 1440, 900);
+  const degradado = await page.locator('.hero').evaluate((hero) => {
+    const estilo = getComputedStyle(hero, '::after');
+    return {
+      alto: estilo.height,
+      ancho: estilo.width,
+      abajo: estilo.bottom,
+      izquierda: estilo.left,
+      fondo: estilo.backgroundImage,
+    };
+  });
+  // El 22 % de una portada de 900 px.
+  expect(degradado).toMatchObject({ alto: '198px', ancho: '1440px', abajo: '0px', izquierda: '0px' });
+  expect(degradado.fondo).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\),.*rgb\(7, 4, 3\)\)$/);
+  for (const texto of await page.locator('.pie-portada p').all()) {
+    await expect(texto).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(texto).toHaveCSS('box-shadow', 'none');
+  }
+});
+
+test('D25. El enlace de cómo llegar invita a reservar para 8 o más', async ({ page }) => {
+  await abrir(page);
+  const enlace = page.locator('#llegar .acciones a[href="#contacto"]');
+  await expect(enlace).toHaveText('Reservar para 8 o más');
+});
+
+test('D26. Cada casilla se alinea con su primera línea y su enlace y su error van debajo, en la columna del texto', async ({
+  page,
+}) => {
+  for (const ancho of [390, 1440]) {
+    await abrir(page, ancho, 900);
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await expect(page.locator('#form-datos-error')).toBeVisible();
+    const bloques: Array<{ arriba: number; abajo: number; huecoInterno: number }> = [];
+    for (const casilla of await page.locator('.formulario__casilla').all()) {
+      const medidas = await casilla.evaluate((bloque) => {
+        const control = bloque.querySelector('input')!.getBoundingClientRect();
+        const rango = document.createRange();
+        rango.selectNodeContents(bloque.querySelector('label')!);
+        const linea = rango.getClientRects()[0];
+        const etiqueta = bloque.querySelector('label')!.getBoundingClientRect();
+        const enlace = bloque.querySelector('a')!.getBoundingClientRect();
+        const error = bloque.querySelector('.formulario__error:not([hidden])');
+        const cajaError = error?.getBoundingClientRect();
+        return {
+          desfase: control.y + control.height / 2 - (linea.y + linea.height / 2),
+          enlace: { x: enlace.x - etiqueta.x, y: enlace.y - etiqueta.bottom, alto: enlace.height },
+          error: cajaError ? { x: cajaError.x - etiqueta.x, y: cajaError.y - enlace.bottom } : null,
+          arriba: etiqueta.y,
+          abajo: cajaError ? cajaError.bottom : enlace.bottom,
+          huecoInterno: enlace.y - etiqueta.bottom + (cajaError ? cajaError.y - enlace.bottom : 0),
+          borde: getComputedStyle(bloque.querySelector('input')!, '::before').borderTopColor,
+        };
+      });
+      const conError = medidas.error !== null;
+      expect(Math.abs(medidas.desfase), `${ancho}px`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(medidas.enlace.x)).toBeLessThanOrEqual(0.5);
+      expect(medidas.enlace.y).toBeGreaterThanOrEqual(0);
+      expect(medidas.enlace.alto).toBeGreaterThanOrEqual(44);
+      if (medidas.error !== null) {
+        expect(Math.abs(medidas.error.x)).toBeLessThanOrEqual(0.5);
+        expect(medidas.error.y).toBeGreaterThanOrEqual(0);
+      }
+      expect(medidas.borde).toBe(conError ? 'rgb(185, 28, 28)' : 'rgb(139, 122, 109)');
+      bloques.push(medidas);
+    }
+    expect(bloques).toHaveLength(3);
+    for (let i = 1; i < bloques.length; i += 1) {
+      const entre = bloques[i].arriba - bloques[i - 1].abajo;
+      expect(entre).toBeGreaterThan(bloques[i - 1].huecoInterno);
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations, `${ancho}px`).toEqual([]);
+  }
+});
+
+test('D27. El selector dibuja su flecha a 1.1rem del borde, sin imágenes, y con colores forzados usa la del sistema', async ({
+  page,
+}) => {
+  await abrir(page);
+  const selector = page.locator('#form-servicio');
+  await expect(selector).toHaveCSS('appearance', 'none');
+  await expect(selector).toHaveCSS('background-image', /^linear-gradient\(45deg.*linear-gradient\(135deg/);
+  await expect(selector).not.toHaveCSS('background-image', /url\(/);
+  // 1.1rem son 17.6 px; la otra mitad de la flecha va 6 px más adentro.
+  await expect(selector).toHaveCSS(
+    'background-position',
+    'calc(100% - 23.6px) 50%, calc(100% - 17.6px) 50%',
+  );
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(selector).toHaveCSS('appearance', 'auto');
+  await expect(selector).toHaveCSS('background-image', 'none');
+});
+
+test('D28. En el aviso de privacidad el punto va pegado al enlace, sin un espacio subrayado', async ({
+  page,
+}) => {
+  await abrir(page);
+  const hueco = await page.locator('.formulario__aviso-texto a').evaluate((enlace) => {
+    const visible = enlace.firstChild!;
+    const punto = enlace.nextSibling!;
+    const fin = document.createRange();
+    fin.setStart(visible, visible.textContent!.length - 1);
+    fin.setEnd(visible, visible.textContent!.length);
+    const inicio = document.createRange();
+    inicio.setStart(punto, 0);
+    inicio.setEnd(punto, 1);
+    return {
+      ultimo: fin.toString(),
+      punto: inicio.toString(),
+      separacion: inicio.getBoundingClientRect().left - fin.getBoundingClientRect().right,
+    };
+  });
+  expect(hueco.ultimo).toBe('d');
+  expect(hueco.punto).toBe('.');
+  expect(Math.abs(hueco.separacion)).toBeLessThanOrEqual(1);
+});
+
+test('D29. En celular los platos sin foto van en una columna: nombre, precio a la derecha y detalle debajo', async ({
+  page,
+}) => {
+  for (const ancho of [320, 760]) {
+    await abrir(page, ancho, 800);
+    const fila = await caja(page.locator('#carta .fila'));
+    let anterior = fila.y - 1;
+    for (const plato of await page.locator('#carta .fila li').all()) {
+      const cajaPlato = await caja(plato);
+      const nombre = await caja(plato.locator('h3'));
+      const precio = await caja(plato.locator('.plato__precio'));
+      expect(cajaPlato.width).toBeCloseTo(fila.width, 0);
+      expect(cajaPlato.y).toBeGreaterThan(anterior);
+      expect(nombre.x).toBeCloseTo(fila.x, 0);
+      expect(precio.x + precio.width).toBeCloseTo(fila.x + fila.width, 0);
+      expect(precio.x).toBeGreaterThanOrEqual(nombre.x + nombre.width);
+      expect(precio.y).toBeLessThan(nombre.y + nombre.height);
+      anterior = cajaPlato.y + cajaPlato.height;
+    }
+    const jarra = page.locator('[data-plato="limonada"]');
+    const debajo = await caja(jarra.locator('.plato__detalle'));
+    const titulo = await caja(jarra.locator('h3'));
+    expect(debajo.y).toBeGreaterThanOrEqual(titulo.y + titulo.height);
+    expect(debajo.x).toBeCloseTo(titulo.x, 0);
+  }
+  await abrir(page, 761, 800);
+  const cajas = await Promise.all((await page.locator('#carta .fila li').all()).map(caja));
+  expect(cajas.map((plato) => plato.y)).toEqual([cajas[0].y, cajas[0].y, cajas[0].y]);
+});
+
+test('D30. El detalle de los platos va en --texto-lg y sin transparencia', async ({ page }) => {
+  for (const ancho of [390, 1440]) {
+    await abrir(page, ancho, 800);
+    const detalles = await page.locator('#carta .plato__detalle').all();
+    expect(detalles).toHaveLength(5);
+    for (const detalle of detalles) {
+      await expect(detalle).toHaveCSS('font-size', '18px');
+      await expect(detalle).toHaveCSS('opacity', '1');
+    }
+  }
+});
+
+/** En cuántos renglones se pinta un elemento en línea. */
+async function renglones(elemento: Locator): Promise<number> {
+  return elemento.evaluate((nodo) => {
+    const rango = document.createRange();
+    rango.selectNodeContents(nodo);
+    return new Set([...rango.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+}
+
+test('D31. "el horno trabaja" no se parte donde cabe y, si no cabe, no desborda', async ({
+  page,
+}) => {
+  const titulo = page.locator('.brasas h2');
+  const frase = titulo.getByText('el horno trabaja', { exact: true });
+  for (const ancho of [320, 390, 768, 1024, 1440, 1920]) {
+    await abrir(page, ancho, 800);
+    expect(await renglones(frase), `${ancho}px`).toBe(1);
+  }
+  await abrir(page, 390, 844);
+  await titulo.evaluate((h2: HTMLElement) => (h2.style.width = '200px'));
+  expect(await renglones(frase)).toBeGreaterThan(1);
+  expect((await caja(frase)).width).toBeLessThanOrEqual(200);
+});
+
+test('D32. El h1 nunca es más pequeño en tableta que en celular', async ({ page }) => {
+  for (const [ancho, tamano] of [
+    [760, '54.4px'],
+    [761, '56px'],
+    [768, '56px'],
+    [1440, '80.64px'],
+  ] as const) {
+    await abrir(page, ancho, 1024);
+    await expect(page.locator('h1'), `${ancho}px`).toHaveCSS('font-size', tamano);
+  }
+});
+
+test('D33. El paisaje se funde arriba y abajo, y a 1440 y 1920 px se encuadra cerca de arriba', async ({
+  page,
+}) => {
+  for (const [ancho, alto] of [
+    [1440, 806.4],
+    [1920, 1000],
+  ]) {
+    await abrir(page, ancho, 900);
+    const paisaje = page.locator('.paisaje');
+    await expect(paisaje).toHaveCSS(
+      'mask-image',
+      'linear-gradient(rgba(0, 0, 0, 0), rgb(0, 0, 0) 12%, rgb(0, 0, 0) 86%, rgba(0, 0, 0, 0))',
+    );
+    expect((await caja(paisaje)).height).toBeCloseTo(alto, 0);
+    await expect(paisaje.locator('img')).toHaveCSS('object-position', '50% 10%');
+  }
+});
+
+test('D34. Las dos columnas de la carta cierran a la misma altura de 768 a 1920 px', async ({
+  page,
+}) => {
+  for (const ancho of [768, 900, 1024, 1366, 1440, 1920]) {
+    await abrir(page, ancho, 900);
+    const finales = await page
+      .locator('#carta .rejilla > ul > li:last-child')
+      .evaluateAll((platos) => platos.map((plato) => plato.getBoundingClientRect().bottom));
+    expect(finales).toHaveLength(2);
+    expect(Math.abs(finales[0] - finales[1]), `${ancho}px`).toBeLessThanOrEqual(2);
+    await expect(page.locator('[data-plato="asado"] img')).toHaveCSS('object-fit', 'cover');
+  }
+  // En una columna no hay nada que igualar: la foto alta mide 3:4.
+  await abrir(page, 390, 844);
+  const alta = await caja(page.locator('[data-plato="asado"] img'));
+  expect(alta.width / alta.height).toBeCloseTo(0.75, 2);
+});
+
+test('D35. La barra de las páginas legales usa los márgenes de la portada y el h1 la letra del pie', async ({
+  page,
+}) => {
+  for (const [ancho, margen] of [
+    [390, 20],
+    [1440, 80],
+    [1920, 320],
+  ]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/legal/datos-personales/');
+    const marca = await caja(page.locator('.legal-barra__marca'));
+    const volver = await caja(page.locator('.legal-barra__volver'));
+    expect(marca.x, `${ancho}px`).toBeCloseTo(margen, 0);
+    expect(volver.x + volver.width, `${ancho}px`).toBeCloseTo(ancho - margen, 0);
+    const titulo = page.locator('h1');
+    await expect(titulo).toHaveCSS('font-size', '44px');
+    await expect(titulo).toHaveCSS('font-weight', '300');
+    await expect(titulo).toHaveCSS('font-family', /^Grenze/);
+  }
+});
+
+test('D36. Con movimiento reducido la foto no cambia de tamaño al pasar el cursor', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await abrir(page);
+  const foto = page.locator('[data-plato="asado"] img');
+  await foto.hover();
+  await expect(foto).toHaveCSS('transform', 'none');
+});
+
+test('D37. A 1920×1080 el horno mide 1036,8 px de alto y la zona empieza en mayúscula', async ({
+  page,
+}) => {
+  await abrir(page, 1920, 1080);
+  // El 96 % de una portada de 1080 px.
+  expect((await caja(page.locator('.boca'))).height).toBeCloseTo(1036.8, 0);
+  await expect(page.locator('.pie-portada__direccion')).toHaveText(/A las afueras de Neiva/);
+});
+
+test('D38. Al volver atrás con una petición elegida, el mensaje ya no dice "(opcional)"', async ({
+  page,
+}) => {
+  await abrir(page);
+  await page.locator('#form-servicio').selectOption('pqr');
+  await page.goto('/legal/terminos/');
+  await page.goBack();
+  // El navegador restaura lo elegido: sin eso la prueba no diría nada.
+  await expect(page.locator('#form-servicio')).toHaveValue('pqr');
+  await expect(page.locator('[data-opcional]')).toBeHidden();
+  await expect(page.locator('#form-mensaje')).toHaveAttribute('aria-required', 'true');
+});
+
+// El formulario de las pruebas no ofrece la reserva: estas compilan una copia con
+// el del sitio.
+test.describe('con la reserva del sitio', () => {
+  let dist = '';
+  let borrar = () => {};
+
+  test.beforeAll(() => {
+    test.setTimeout(200_000);
+    const creada = crearCopia('diseno');
+    borrar = creada.borrar;
+    const resultado = compilar(creada.copia);
+    expect(resultado.estado, resultado.salida).toBe(0);
+    dist = path.join(creada.copia, 'dist');
+  });
+
+  test.afterAll(() => borrar());
+
+  async function servir(page: Page): Promise<void> {
+    await page.route('http://copia.test/**', (pedido) => {
+      const ruta = new URL(pedido.request().url()).pathname.slice(1) || 'index.html';
+      const archivo = path.join(dist, ruta);
+      return existsSync(archivo)
+        ? pedido.fulfill({ path: archivo })
+        : pedido.fulfill({ status: 404 });
+    });
+  }
+
+  test('D39. Desde 761 px el título se queda fijo y el día y las personas van lado a lado', async ({
+    page,
+  }) => {
+    await servir(page);
+    await page.clock.setFixedTime(DOMINGO);
+    for (const ancho of [761, 1440]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      await page.goto('http://copia.test/');
+      await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+      await expect(page.locator('#form-fecha-error')).toBeVisible();
+      const fecha = await caja(page.locator('#form-fecha'));
+      const personas = await caja(page.locator('#form-personas'));
+      expect(personas.y, `${ancho}px`).toBe(fecha.y);
+      expect(personas.x).toBeGreaterThan(fecha.x + fecha.width);
+
+      for (const bajado of [200, 500]) {
+        await page.evaluate((bajado) => {
+          const seccion = document.querySelector('#contacto')!;
+          window.scrollTo({
+            top: seccion.getBoundingClientRect().top + window.scrollY + bajado,
+            behavior: 'instant',
+          });
+        }, bajado);
+        // El margen de arriba: --espacio-6.
+        expect((await caja(page.locator('#contacto h2').locator('..'))).y).toBeCloseTo(32, 0);
+      }
+
+      await page.locator('#form-servicio').focus();
+      const recorrido: string[] = [];
+      // El campo de fecha tiene varias paradas internas: se anota una vez.
+      for (let paso = 0; paso < 8 && recorrido.at(-1) !== 'form-mensaje'; paso += 1) {
+        await page.keyboard.press('Tab');
+        const id = await page.evaluate(() => document.activeElement!.id);
+        if (recorrido.at(-1) !== id) recorrido.push(id);
+      }
+      expect(recorrido).toEqual(['form-fecha', 'form-personas', 'form-mensaje']);
+    }
+
+    await page.setViewportSize({ width: 760, height: 800 });
+    await page.goto('http://copia.test/');
+    const fecha = await caja(page.locator('#form-fecha'));
+    expect((await caja(page.locator('#form-personas'))).y).toBeGreaterThan(fecha.y + fecha.height);
+    await expect(page.locator('#contacto h2').locator('..')).toHaveCSS('position', 'static');
+  });
+
+  test('D40. Los límites del día quedan puestos sin esperar a que carguen las imágenes', async ({
+    page,
+  }) => {
+    await servir(page);
+    // Las imágenes nunca llegan: la página no termina de cargar.
+    await page.route('http://copia.test/**/*.webp', () => {});
+    await page.clock.setFixedTime(new Date('2027-01-15T10:00:00-05:00'));
+    await page.goto('http://copia.test/', { waitUntil: 'domcontentloaded' });
+    const fecha = page.locator('#form-fecha');
+    await expect(fecha).toHaveAttribute('min', '2027-01-15');
+    await expect(fecha).toHaveAttribute('max', '2028-01-15');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+});

@@ -1,13 +1,11 @@
 // Reserva para grupos: las reglas del día y de las personas, y el texto que se
 // envía. Funciones puras: reciben el instante actual y no tocan la página.
 
-import { abreElDia } from './horario.ts';
+import { abreElDia, CIERRE, minutosDe } from './horario.ts';
 
 export const SERVICIO_RESERVA = 'reserva-grupo';
 
 const MINIMO_PERSONAS = 8;
-/** Hora de Colombia en la que se deja de atender. */
-const HORA_CIERRE = 17;
 /** Colombia está en UTC-5 todo el año. */
 const DESFASE_COLOMBIA_MS = 5 * 3_600_000;
 const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -57,7 +55,9 @@ export function errorFecha(fecha: string, instante: Date): string | null {
   if (comoNumero(fecha) < comoNumero(hoy)) {
     return 'Ese día ya pasó. Elige otro.';
   }
-  if (fecha === hoy && relojColombia(instante).getUTCHours() >= HORA_CIERRE && abreElDia(fecha)) {
+  const reloj = relojColombia(instante);
+  const minutos = reloj.getUTCHours() * 60 + reloj.getUTCMinutes();
+  if (fecha === hoy && minutos >= minutosDe(CIERRE) && abreElDia(fecha)) {
     return 'Por hoy ya cerramos. Elige otro día.';
   }
   // El calendario no entiende años de más de cuatro cifras: esos quedan fuera del plazo.

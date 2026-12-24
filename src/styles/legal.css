@@ -11,7 +11,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-4);
-  padding: var(--espacio-3) var(--espacio-4);
+  /* Los mismos márgenes de la portada (la clase .ancho). */
+  padding: var(--espacio-3) max(clamp(1.25rem, 4.5vw, 4rem), (100% - 1280px) / 2);
   background-color: var(--color-fondo);
   border-bottom: 1px solid var(--color-texto-secundario);
 }
@@ -31,7 +32,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  padding-inline: var(--espacio-2);
   color: var(--color-primario);
   font-size: var(--texto-sm);
   font-weight: 600;
@@ -55,7 +55,8 @@
 
 .legal-cabeza h1 {
   color: var(--color-primario);
-  font-size: var(--texto-3xl);
+  font-size: var(--texto-marca-pie);
+  font-weight: 300;
   overflow-wrap: break-word;
 }
 
