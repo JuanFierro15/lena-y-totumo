@@ -2,18 +2,47 @@
 import Base from '../layouts/Base.astro';
 import Pie from '../components/base/Pie.astro';
 import Formulario from '../components/formulario/Formulario.astro';
+import { carta } from '../lib/carta';
+import { HORARIO_DIAS, HORARIO_HORAS } from '../lib/horario';
+import { enlaceWhatsApp, formatoPesos, negocio } from '../lib/negocio';
 ---
 
 <Base
-  titulo="Sitios web en Neiva | Plantilla de sitios"
-  descripcion="Creamos sitios web para negocios en Neiva: páginas rápidas, claras y listas para que tus clientes te encuentren en internet."
+  titulo={`Asado huilense en Neiva | ${negocio.nombre}`}
+  descripcion={`Asado al horno de leña ${negocio.zona}. ${HORARIO_DIAS}, de ${HORARIO_HORAS} Mira la carta, los precios y cómo llegar.`}
 >
   <main>
-    <h1>Sitios web para negocios en Neiva</h1>
-    <p>Esta es la página de inicio de la plantilla base.</p>
+    <h1>Asado huilense en Neiva, toda la noche al horno</h1>
+    <p id="estado-hoy" hidden></p>
+    <p>{HORARIO_DIAS}, de {HORARIO_HORAS}</p>
+    <section id="carta" aria-labelledby="carta-titulo">
+      <h2 id="carta-titulo">La carta</h2>
+      <ul class="carta">
+        {
+          carta.map((plato) => (
+            <li class="plato" data-plato={plato.id}>
+              <span class="plato__nombre">{plato.nombre}</span>
+              <span class="plato__precio">{formatoPesos(plato.precio)}</span>
+              {plato.detalle !== null && <span class="plato__detalle">{plato.detalle}</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+    <section id="llegar" aria-labelledby="llegar-titulo">
+      <h2 id="llegar-titulo">Cómo llegar</h2>
+      <address>{negocio.direccion}, {negocio.zona}</address>
+      <p>{HORARIO_DIAS}, de {HORARIO_HORAS}</p>
+      <a
+        class="whatsapp"
+        href={enlaceWhatsApp('Hola, quiero saber cómo llegar.')}
+        target="_blank"
+        rel="noopener">Pregúntanos cómo llegar por WhatsApp</a
+      >
+    </section>
     <section id="contacto" aria-labelledby="contacto-titulo">
-      <h2 id="contacto-titulo">Contacto</h2>
-      <p>Cuéntanos qué necesitas y te respondemos pronto.</p>
+      <h2 id="contacto-titulo">Reserva para grupos</h2>
+      <p>Para 8 personas o más. Te confirmamos por WhatsApp.</p>
       <div data-seccion="formulario">
         <Formulario />
       </div>
@@ -22,11 +51,65 @@ import Formulario from '../components/formulario/Formulario.astro';
   <Pie />
 </Base>
 
+<script>
+  import { estadoEn } from '../lib/horario';
+
+  const estado = document.querySelector<HTMLElement>('#estado-hoy')!;
+  estado.textContent = estadoEn(new Date()).texto;
+  estado.hidden = false;
+</script>
+
 <style>
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-4);
+    max-width: 40rem;
+    margin-inline: auto;
+    padding-block: var(--espacio-5);
+  }
+
+  main > h1,
+  main > p {
+    padding-inline: var(--espacio-4);
+  }
+
+  #carta,
+  #llegar,
   #contacto {
     display: grid;
     gap: var(--espacio-4);
     padding-inline: var(--espacio-4);
     padding-block: var(--espacio-5);
+  }
+
+  .carta {
+    display: grid;
+    gap: var(--espacio-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .plato {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--espacio-4);
+  }
+
+  .plato__detalle {
+    grid-column: 1;
+    color: var(--color-texto-secundario);
+    font-size: var(--texto-sm);
+  }
+
+  address {
+    font-style: normal;
+  }
+
+  .whatsapp {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 2.75rem;
   }
 </style>

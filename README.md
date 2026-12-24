@@ -1,30 +1,18 @@
-# plantilla-sitios
+# lena-y-totumo
 
-Plantilla base en [Astro](https://astro.build) para los sitios estáticos de clientes de la agencia. Incluye un layout con SEO base, encabezados de seguridad, modo demo y una suite de pruebas con Playwright. El diseño propio de cada cliente se agrega después.
+Sitio en [Astro](https://astro.build) de Leña y Totumo, un restaurante de asado huilense en Neiva.
+El negocio es **ficticio**: es un sitio de muestra de Pharos Dev y no se indexa en los buscadores.
+
+## Cambiar la carta
+
+La carta vive en `src/lib/carta.json`. Para cambiar un precio, edita el número de `precio` de ese plato: entero desde 1000, sin comillas, puntos ni `$` (por ejemplo, `25000`). Cada plato lleva solo `id` (único, en minúsculas sin tilde), `nombre`, `detalle` (un texto o `null`) y `precio`. Si algo queda mal escrito, `npm run build` se detiene y dice qué plato y qué campo corregir.
+
+Las pruebas de `tests/carta.spec.ts` y `tests/portada.spec.ts` comparan con la carta actual: al cambiarla, actualiza allí el mismo valor.
 
 ## Requisitos
 
 - Node 24 o superior.
 - npm.
-
-## Crear un cliente nuevo
-
-1. Crea el repositorio privado del cliente a partir de esta plantilla y clónalo:
-
-   ```bash
-   gh repo create <cliente> --private --template JuanFierro15/plantilla-sitios
-   git clone https://github.com/<cuenta>/<cliente>.git
-   ```
-
-2. Entra a la carpeta del cliente e instala las dependencias:
-
-   ```bash
-   npm install
-   ```
-
-3. Configura el servicio principal, sus variantes y la ciudad del cliente en `src/lib/configuracion-seo.ts`, en los campos `servicio`, `variantes` y `ciudad` (usa `ciudad: null` si el negocio no es local). La revisión del build usa esos datos para validar el `h1` y el `<title>` de la página de inicio.
-
-4. Completa el nombre del negocio y los textos legales como se explica en [Documentos legales](#documentos-legales), y las opciones del formulario como se explica en [Formulario de contacto](#formulario-de-contacto).
 
 ## Variables de entorno
 
@@ -62,7 +50,7 @@ Un sitio de muestra enseña el trabajo de la agencia con un negocio ficticio y n
 
 `SITIO_URL` se exige igual que en cualquier sitio.
 
-**En el sitio de un cliente queda en `false`.** Si alguien la deja en `true`, Google no mostraría el sitio, así que `npm run build:final` se detiene y lo dice. Para publicar una muestra con ese comando hay que declararlo: `npm run build:final -- --muestra`.
+Este sitio es de muestra, así que la tiene en `true`. **En el sitio de un cliente queda en `false`.** Si alguien la deja en `true`, Google no mostraría el sitio, así que `npm run build:final` se detiene y lo dice. Para publicar una muestra con ese comando hay que declararlo: `npm run build:final -- --muestra`.
 
 ## Permitir un mapa o un video embebido
 
@@ -76,7 +64,7 @@ La directiva `form-action 'self'` bloquea los formularios que envían a otro dom
 
 ## Publicar el sitio final en Apache o LiteSpeed
 
-1. Corre `npm run build:final` con `SITIO_URL` definida: el comando detiene la publicación si queda una marca o un borrador y regenera `servidor/privado/vigentes.json`.
+1. Corre `npm run build:final -- --muestra` (este sitio es de muestra) con `SITIO_URL` definida: el comando detiene la publicación si queda una marca o un borrador y regenera `servidor/privado/vigentes.json`.
 2. Sube el contenido de `dist/` al hosting compartido (por ejemplo, HostGator). `dist/` ya incluye `.htaccess` con los encabezados de seguridad, la redirección a HTTPS y la página 404. Es un archivo oculto: si subes con el Administrador de archivos de cPanel, activa «Mostrar archivos ocultos» y confirma que quedó en `public_html`.
 3. Define `SITIO_URL` con el origen del dominio final al momento de compilar (por ejemplo, `https://cliente.com`, sin ruta). No definas `SITIO_DEMO` (o déjalo distinto de `1`) para que el sitio no quede en modo demo, y no definas `SITIO_PRUEBAS`.
 4. Borra la demo de Cloudflare Pages (o quita su despliegue) cuando el sitio final esté publicado.
@@ -96,7 +84,7 @@ Las reglas son:
 - **R6:** la `<meta name="description">` existe y mide entre 120 y 160 caracteres.
 - **R7:** toda `<img>` tiene el atributo `alt` (puede quedar vacío en una imagen decorativa).
 
-El servicio, sus variantes y la ciudad se configuran en `src/lib/configuracion-seo.ts`, en los campos `servicio`, `variantes` y `ciudad`. Al crear un cliente nuevo, cambia esos tres campos: si el negocio no es local, usa `ciudad: null`.
+El servicio, sus variantes y la ciudad se configuran en `src/lib/configuracion-seo.ts`, en los campos `servicio`, `variantes` y `ciudad`. Este sitio usa `asado huilense`, las variantes `restaurante` y `asadero`, y la ciudad `Neiva`.
 
 Cuando el build falla por SEO, lee las líneas que nombran cada página y su regla, corrige el texto o la etiqueta correspondiente en la página y vuelve a correr `npm run build`. La regla de redacción del `h1` es: dice el servicio principal (y la ciudad, si el negocio es local) en 10 palabras o menos, sin metáforas. Las frases de marca van debajo, como texto y no como título.
 
@@ -120,7 +108,7 @@ El formulario está en `src/components/formulario/Formulario.astro` y la portada
 
 Las opciones del grupo "Servicios" del selector "¿Qué te interesa?" y los textos de las casillas (`casillas`) se cambian en `src/lib/formulario.json`. Las opciones `pqr` ("Petición, queja o reclamo") y `datos-personales` ("Mis datos personales") siempre aparecen en el grupo "Otras solicitudes" y no van en ese archivo. `npm run vigentes` y `npm run build:final` rechazan un `formulario.json` que el servidor no aceptaría: los ids de servicio van en minúsculas sin tilde, empiezan por letra, usan dígitos y guiones y miden hasta 30 caracteres, y cada etiqueta es un texto de 1 a 100 caracteres sin espacios al inicio ni al final. El archivo debe traer exactamente las claves `casillas` (con `terminos`, `datos` y `publicidad`) y `servicios`.
 
-Al cambiar ese archivo no hay que tocar las pruebas: las del comportamiento usan uno fijo, `tests/fixtures/formulario.json`, y las del sitio real (`tests/formulario/formulario-sitio.spec.ts` y `npm run test:formulario`) leen el del cliente.
+Al cambiar las opciones de ese archivo, actualiza las que espera la prueba `I9` de `tests/portada.spec.ts`. Las demás no se tocan: las del comportamiento usan uno fijo, `tests/fixtures/formulario.json`, y las del sitio real (`tests/formulario/formulario-sitio.spec.ts` y `npm run test:formulario`) leen el del cliente.
 
 En la demo (`SITIO_DEMO=1`) el formulario valida igual que en producción pero no envía datos: muestra el mensaje de que es una página de demostración.
 
@@ -130,10 +118,10 @@ En la demo (`SITIO_DEMO=1`) el formulario valida igual que en producción pero n
 
 Si un cliente no lleva formulario:
 
-1. En `src/pages/index.astro`, quita el `import` de `Formulario` y la sección `#contacto` completa junto con su regla `#contacto` del `<style>`; o, si la sección se queda con otro contenido, el `import` y solo el `<div data-seccion="formulario">`.
+1. En `src/pages/index.astro`, quita el `import` de `Formulario` y la sección `#contacto` completa junto con su selector `#contacto` del `<style>`; o, si la sección se queda con otro contenido, el `import` y solo el `<div data-seccion="formulario">`.
 2. Borra `src/components/formulario/`, `src/lib/opciones-formulario.ts`, `tests/formulario/formulario.spec.ts`, `tests/formulario/formulario.e2e.ts`, `tests/formulario/formulario-plantilla.spec.ts`, `tests/formulario/formulario-sitio.spec.ts`, `tests/formulario/probar-formulario.spec.ts`, `tests/formulario/config.formulario.php`, `scripts/probar-formulario.mjs`, `playwright.formulario.config.ts` y `servidor/docker/compose.formulario.yaml`, y quita el script `test:formulario` de `package.json` y el trabajo `formulario` completo de `.github/workflows/ci.yml` (si se queda, el CI falla en cada PR). El trabajo `servidor` se queda: prueba `servidor/`, que sigue en el repositorio.
-3. En `playwright.config.ts`, quita la variable `FORMULARIO_ORIGEN_PRUEBAS` del `webServer` y su comentario. En `.gitignore`, quita `dist-formulario/` y `tests/formulario/.generado/`.
-4. En este `README.md`, quita la sección "Formulario de contacto" completa (guarda en "Servidor del formulario" los párrafos de abajo que dicen qué no borrar); la línea de `npm run test:formulario` y la palabra "formulario" de la lista de la suite completa, en "Comandos"; el paso 5 de "Publicar el sitio final en Apache o LiteSpeed", y las menciones del paso 4 de "Crear un cliente nuevo" y de "Documentos legales". En "Servidor del formulario", di que el sitio no lo usa.
+3. En `playwright.config.ts`, quita la variable `FORMULARIO_ORIGEN_PRUEBAS` del `webServer` y su comentario. En `tests/portada.spec.ts`, quita `I9` y lo que `I4` comprueba del formulario. En `.gitignore`, quita `dist-formulario/` y `tests/formulario/.generado/`.
+4. En este `README.md`, quita la sección "Formulario de contacto" completa (guarda en "Servidor del formulario" los párrafos de abajo que dicen qué no borrar); la línea de `npm run test:formulario` y la palabra "formulario" de la lista de la suite completa, en "Comandos"; el paso 5 de "Publicar el sitio final en Apache o LiteSpeed", y las menciones de "Documentos legales". En "Servidor del formulario", di que el sitio no lo usa.
 5. No subas `servidor/` ni `vigentes.json` al hosting.
 6. Ajusta los textos legales que hablan del formulario. Es un cambio de contenido: apruébalo con el cliente y con quien revisa los textos.
    - `datos-personales`: secciones 2, 3, 4, 6 y 7. La 7 cambia de fondo, porque sin formulario el sitio no guarda datos en ningún servidor.
@@ -169,6 +157,6 @@ npm run test:cliente # simula los datos de un cliente y corre Playwright en una 
 
 `npm test` compila en `dist-pruebas/`, que está en `.gitignore` y nunca se sube al hosting.
 
-`npm run test:cliente` es de la plantilla: copia el repositorio a `.cliente-simulado/`, aplica los datos de un cliente de prueba y corre Playwright en esa copia; en los sitios de clientes no se usa. Sin opciones usa la variante `completo`: nombre, textos legales sin reembolso, README y un `formulario.json` de un solo servicio. `npm run test:cliente -- --variante formulario tests/formulario tests/servidor` cambia solo `src/lib/formulario.json`, por uno de seis servicios, y corre esas dos carpetas.
+`npm run test:cliente` es de la plantilla: copia el repositorio a `.cliente-simulado/`, aplica los datos de un cliente de prueba y corre Playwright en esa copia; en este sitio no se usa. Sin opciones usa la variante `completo`: nombre, textos legales sin reembolso, README y un `formulario.json` de un solo servicio. `npm run test:cliente -- --variante formulario tests/formulario tests/servidor` cambia solo `src/lib/formulario.json`, por uno de seis servicios, y corre esas dos carpetas.
 
-La suite completa (tipos, página, servidor, formulario y cliente simulado) corre en GitHub Actions en cada push de un PR y en `main`: `.github/workflows/ci.yml`. En tu computador basta con las pruebas de lo que cambiaste, por ejemplo `npm test -- tests/seo.spec.ts`; el PR se fusiona cuando la suite de su último commit pasa.
+La suite completa (tipos, página, servidor y formulario; el cliente simulado solo corre en la plantilla) corre en GitHub Actions en cada push de un PR y en `main`: `.github/workflows/ci.yml`. En tu computador basta con las pruebas de lo que cambiaste, por ejemplo `npm test -- tests/seo.spec.ts`; el PR se fusiona cuando la suite de su último commit pasa.
