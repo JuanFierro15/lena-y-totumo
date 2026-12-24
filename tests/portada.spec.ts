@@ -158,3 +158,15 @@ test('I9. El selector ofrece los servicios del restaurante y las dos opciones fi
     borrar();
   }
 });
+
+test('El aviso de privacidad de la portada nombra el restaurante y no deja marcas sin llenar', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const aviso = page.locator('.formulario__aviso');
+  await expect(aviso).toContainText(
+    'Leña y Totumo (negocio ficticio), de Neiva, es el responsable de los datos que escribes aquí.',
+  );
+  await expect(aviso).toContainText('por WhatsApp, al 300 000 0001, o por este mismo formulario');
+  await expect(page.locator('.legal-marca')).toHaveCount(0);
+});
