@@ -1348,6 +1348,12 @@ test('D42. Las marcas de lo que falta se ven igual en el aviso del formulario y 
     ['/legal/datos-personales/', 'main'],
   ]) {
     await page.goto(ruta);
+    if (ruta === '/') {
+      // El aviso de este sitio ya no tiene marcas: se le pone una para medir su estilo.
+      await page.locator('.formulario__aviso p').first().evaluate((parrafo) => {
+        parrafo.insertAdjacentHTML('beforeend', '<mark class="legal-marca">Pendiente: dato</mark>');
+      });
+    }
     const marca = page.locator(`${zona} .legal-marca`).first();
     await expect(marca, ruta).toBeVisible();
     await expect(marca, ruta).toHaveCSS('background-color', 'rgb(168, 67, 31)');
