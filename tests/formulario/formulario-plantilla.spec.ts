@@ -475,26 +475,24 @@ test('P5. La portada tiene la sección de contacto con su h2 y el formulario den
 
   const titulo = seccion.locator('h2#contacto-titulo');
   await expect(titulo).toHaveCount(1);
-  await expect(titulo).toHaveText('Reserva para grupos');
+  await expect(titulo).toHaveText('¿Son ocho o más?');
   await expect(seccion.locator('p').first()).toHaveText(
-    'Para 8 personas o más. Te confirmamos por WhatsApp.',
+    'Déjanos el día y cuántos vienen. Te confirmamos por WhatsApp. Para grupos más pequeños no hace falta reservar.',
   );
 
   const contenedor = seccion.locator('div[data-seccion="formulario"]');
   await expect(contenedor).toHaveCount(1);
   await expect(contenedor.locator('form')).toHaveCount(1);
 
-  const vaDespuesDelPrimerParrafo = await page.evaluate(() => {
-    const principal = document.querySelector('main');
-    if (principal === null) return false;
-    const primerParrafo = principal.querySelector(':scope > p');
-    const contacto = principal.querySelector(':scope > section#contacto');
-    if (primerParrafo === null || contacto === null) return false;
-    return (
-      (primerParrafo.compareDocumentPosition(contacto) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-    );
+  const vaDespuesDe = await page.evaluate(() => {
+    const contacto = document.querySelector('main section#contacto');
+    return ['#carta', '#llegar'].map((selector) => {
+      const antes = document.querySelector(`main ${selector}`);
+      if (antes === null || contacto === null) return false;
+      return (antes.compareDocumentPosition(contacto) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    });
   });
-  expect(vaDespuesDelPrimerParrafo).toBe(true);
+  expect(vaDespuesDe).toEqual([true, true]);
 });
 
 // Los dos archivos reales de P7 y el de pruebas van como texto, y lo esperado

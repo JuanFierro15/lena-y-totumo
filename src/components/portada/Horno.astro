@@ -1,0 +1,87 @@
+---
+import { Image } from 'astro:assets';
+import brasas from '../../assets/fotos/brasas.jpg';
+---
+
+<section class="brasas" aria-labelledby="horno-titulo">
+  <div class="brasas__foto">
+    <Image
+      src={brasas}
+      alt=""
+      widths={[480, 768, 1024, 1280, 1600, 2000]}
+      sizes="(max-width: 760px) 140vw, 66vw"
+      format="webp"
+    />
+  </div>
+  <div class="ancho">
+    <div class="brasas__texto">
+      <h2 id="horno-titulo">Mientras Neiva duerme, el horno trabaja</h2>
+      <p>
+        El asado pasa la noche entera con leña, como lo hacía la mamá de la dueña. Once años con el
+        mismo horno, y nunca recalentamos lo del día anterior.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .brasas {
+    position: relative;
+    padding-block: clamp(7rem, 16vw, 14rem);
+    overflow: clip;
+  }
+
+  .brasas__foto {
+    position: absolute;
+    inset: 0 0 0 34%;
+    -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+    mask: radial-gradient(closest-side, #000 45%, transparent);
+  }
+
+  .brasas__foto img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .brasas__texto {
+    position: relative;
+    max-width: 37rem;
+  }
+
+  h2 {
+    margin-bottom: 1.75rem;
+    font-size: var(--texto-relato);
+  }
+
+  p {
+    max-width: 30rem;
+    font-size: var(--texto-xl);
+  }
+
+  /* En pantallas medianas el texto llega hasta las brasas: la foto se apaga
+     de ese lado. */
+  @media (min-width: 761px) and (max-width: 1365px) {
+    .brasas__foto img {
+      -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.3) calc(500px - 25vw), #000 calc(760px - 25vw));
+      mask: linear-gradient(90deg, rgb(0 0 0 / 0.3) calc(500px - 25vw), #000 calc(760px - 25vw));
+    }
+  }
+
+  @media (max-width: 760px) {
+    .brasas {
+      padding-block: 74vw 5rem;
+    }
+
+    .brasas__foto {
+      inset: -4% -30% 44% -10%;
+    }
+
+    /* El título cae sobre las brasas: ahí la foto se apaga para que se lea. */
+    .brasas__foto img {
+      -webkit-mask: linear-gradient(#000 50%, rgb(0 0 0 / 0.4) 70%, rgb(0 0 0 / 0.3));
+      mask: linear-gradient(#000 50%, rgb(0 0 0 / 0.4) 70%, rgb(0 0 0 / 0.3));
+    }
+  }
+</style>

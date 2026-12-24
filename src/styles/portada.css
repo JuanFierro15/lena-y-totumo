@@ -1,0 +1,67 @@
+/* Lo que comparten las secciones de la portada: el ancho, el botón y los
+   títulos. */
+.portada {
+  font-size: var(--texto-lg);
+  line-height: 1.6;
+}
+
+.portada h1,
+.portada h2 {
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.portada h3 {
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.portada a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.ancho {
+  width: min(1280px, 100% - clamp(2.5rem, 9vw, 8rem));
+  margin-inline: auto;
+}
+
+.portada .boton-portada {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0 var(--espacio-6);
+  border-radius: var(--radio-boton);
+  background: var(--color-llama);
+  color: var(--color-sobre-llama);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.portada .boton-portada:hover {
+  background: var(--color-llama-clara);
+}
+
+.portada .boton-portada--teja {
+  background: var(--color-acento);
+  color: var(--color-sobre-teja);
+}
+
+.portada .boton-portada--teja:hover {
+  background: var(--color-teja-oscura);
+}
+
+/* Sobre lo oscuro, el foco va en ámbar; sobre lo claro, en teja. */
+.hero :focus-visible {
+  outline-color: var(--color-foco-noche);
+}
+
+@media (max-width: 760px) {
+  .portada {
+    font-size: var(--texto-cuerpo-movil);
+  }
+}

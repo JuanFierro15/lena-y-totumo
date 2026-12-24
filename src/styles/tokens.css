@@ -1,12 +1,40 @@
 :root {
   /* Colores */
-  --color-fondo: #ffffff;
-  --color-texto: #1f2937;
-  --color-texto-secundario: #4b5563;
-  --color-primario: #1d4ed8;
-  --color-acento: #b45309;
+  --color-fondo: #eef0ea;
+  --color-texto: #2a1a12;
+  --color-texto-secundario: #5a463b;
+  --color-primario: #2f4a35;
+  --color-acento: #a8431f;
   --color-error: #b91c1c;
   --color-borde: #6b7280;
+
+  /* Teja: el botón de las partes claras. */
+  --color-teja-oscura: #8c3517;
+  --color-sobre-teja: #ffffff;
+
+  /* La noche: portada, horno y carta. */
+  --color-noche: #070403;
+  --color-noche-texto: #f7e9da;
+  --color-noche-titulo: #ffffff;
+  --color-precio: #ffc47c;
+  --color-llama: #f6a542;
+  --color-llama-clara: #ffc06b;
+  --color-sobre-llama: #1c0b04;
+  --color-foco-noche: #ffb454;
+
+  /* El paso de la noche a la mañana, de arriba abajo. */
+  --color-humo: #140705;
+  --color-brasa: #2c0e07;
+  --color-brasa-viva: #4e1b0c;
+  --color-teja-noche: #6e2810;
+  --color-teja-alba: #a34a20;
+  --color-amanecer: #f0be8c;
+
+  /* Formulario y pie */
+  --color-campo: #ffffff;
+  --color-borde-campo: #8b7a6d;
+  --color-pie: #22362b;
+  --color-pie-texto: #edf1ea;
 
   /* Escala tipográfica */
   --texto-xs: 0.75rem;
@@ -16,6 +44,20 @@
   --texto-xl: 1.25rem;
   --texto-2xl: 1.5rem;
   --texto-3xl: 1.875rem;
+
+  /* Títulos y precios grandes, según el ancho de la pantalla. */
+  --texto-portada: clamp(2.9rem, 5.6vw, 5.5rem);
+  --texto-portada-movil: clamp(2.65rem, 12.4vw, 3.4rem);
+  --texto-relato: clamp(3rem, 6vw, 6rem);
+  --texto-seccion: clamp(3rem, 6vw, 5.5rem);
+  --texto-seccion-dia: clamp(3rem, 5.6vw, 5.25rem);
+  --texto-plato: clamp(1.75rem, 2.6vw, 2.5rem);
+  --texto-fila: 1.9rem;
+  --texto-fila-movil: 1.6rem;
+  --texto-marca: 1.75rem;
+  --texto-marca-pie: 2.75rem;
+  --texto-cuerpo-movil: 1.0625rem;
+  --texto-dato: 1.2rem;
 
   /* Familias */
   --fuente-titulos: 'Grenze', Georgia, serif;
@@ -32,6 +74,7 @@
   --espacio-8: 4rem;
 
   /* Radios */
+  --radio-boton: 3px;
   --radio-sm: 0.25rem;
   --radio-md: 0.5rem;
   --radio-lg: 1rem;

@@ -1,0 +1,40 @@
+---
+import Formulario from '../formulario/Formulario.astro';
+---
+
+<section class="reserva ancho" id="contacto" aria-labelledby="contacto-titulo">
+  <div>
+    <h2 id="contacto-titulo">¿Son ocho o más?</h2>
+    <p>
+      Déjanos el día y cuántos vienen. Te confirmamos por WhatsApp. Para grupos más pequeños no hace
+      falta reservar.
+    </p>
+  </div>
+  <div data-seccion="formulario">
+    <Formulario />
+  </div>
+</section>
+
+<style>
+  .reserva {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    padding-bottom: clamp(5rem, 9vw, 8rem);
+  }
+
+  h2 {
+    margin-bottom: 1.5rem;
+    font-size: var(--texto-seccion-dia);
+  }
+
+  p {
+    max-width: 27rem;
+  }
+
+  @media (max-width: 760px) {
+    .reserva {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
