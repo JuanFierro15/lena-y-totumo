@@ -1,5 +1,6 @@
 ---
 import { opcionesFormulario } from '../../lib/opciones-formulario.ts';
+import { SERVICIO_RESERVA } from '../../lib/reserva.ts';
 import { esDemo } from '../../lib/sitio';
 import { cargarVersionesLegales } from '../legal/coleccion.ts';
 import {
@@ -28,6 +29,7 @@ const avisoHtml = enlacesEnNuevaPestana(resaltarMarcas(aviso.html));
 const opciones = opcionesFormulario();
 const casillas = opciones.casillas;
 const servicios = Object.entries(opciones.servicios);
+const hayReserva = Object.hasOwn(opciones.servicios, SERVICIO_RESERVA);
 ---
 
 <section class="formulario">
@@ -73,7 +75,9 @@ const servicios = Object.entries(opciones.servicios);
       <select class="formulario__control" id="form-servicio" name="servicio">
         <option value="">Elige una opción</option>
         <optgroup label="Servicios">
-          {servicios.map(([id, etiqueta]) => <option value={id}>{etiqueta}</option>)}
+          {servicios.map(([id, etiqueta]) => (
+            <option value={id} selected={id === SERVICIO_RESERVA}>{etiqueta}</option>
+          ))}
         </optgroup>
         <optgroup label="Otras solicitudes">
           <option value="pqr">Petición, queja o reclamo</option>
@@ -82,6 +86,36 @@ const servicios = Object.entries(opciones.servicios);
       </select>
       <p class="formulario__error" id="form-servicio-error" data-error="servicio" hidden></p>
     </div>
+
+    {hayReserva && (
+      <div class="formulario__campo" data-reserva>
+        <label class="formulario__etiqueta" for="form-fecha">¿Qué día vienen?</label>
+        <input
+          class="formulario__control"
+          id="form-fecha"
+          name="fecha"
+          type="date"
+          aria-describedby="form-fecha-ayuda"
+        />
+        <p class="formulario__ayuda" id="form-fecha-ayuda">
+          Abrimos viernes, sábados, domingos y festivos.
+        </p>
+        <p class="formulario__error" id="form-fecha-error" data-error="fecha" hidden></p>
+      </div>
+    )}
+    {hayReserva && (
+      <div class="formulario__campo" data-reserva>
+        <label class="formulario__etiqueta" for="form-personas">¿Cuántas personas?</label>
+        <input
+          class="formulario__control"
+          id="form-personas"
+          name="personas"
+          type="text"
+          inputmode="numeric"
+        />
+        <p class="formulario__error" id="form-personas-error" data-error="personas" hidden></p>
+      </div>
+    )}
 
     <div class="formulario__campo">
       <label class="formulario__etiqueta" for="form-mensaje">
@@ -231,6 +265,11 @@ const servicios = Object.entries(opciones.servicios);
     border-radius: var(--radio-boton);
   }
 
+  /* El campo de fecha trae un relleno propio que lo hace más alto que los demás. */
+  .formulario__control::-webkit-datetime-edit-fields-wrapper {
+    padding-block: 0;
+  }
+
   textarea.formulario__control {
     height: 6.5rem;
     resize: vertical;
@@ -245,6 +284,11 @@ const servicios = Object.entries(opciones.servicios);
   .formulario__control[aria-invalid='true'] {
     border-color: var(--color-error);
     border-width: 2px;
+  }
+
+  .formulario__ayuda {
+    font-size: var(--texto-sm);
+    color: var(--color-texto-secundario);
   }
 
   .formulario__error {
@@ -455,6 +499,15 @@ const servicios = Object.entries(opciones.servicios);
 </style>
 
 <script>
+  import {
+    errorFecha,
+    errorPersonas,
+    hoyEnColombia,
+    mensajeReserva,
+    SERVICIO_RESERVA,
+    ultimoDiaReservable,
+  } from '../../lib/reserva.ts';
+
   const MENSAJE_NOMBRE = 'El nombre debe tener entre 2 y 120 caracteres.';
   const MENSAJE_TELEFONO = 'Escribe un teléfono válido, por ejemplo 310 774 0572.';
   const MENSAJE_SERVICIO = 'Elige un servicio.';
@@ -488,15 +541,27 @@ const servicios = Object.entries(opciones.servicios);
   ];
   const SERVICIOS_CON_MENSAJE = new Set(['pqr', 'datos-personales']);
 
-  type Campo = 'nombre' | 'telefono' | 'servicio' | 'mensaje' | 'terminos' | 'datos';
+  type Campo =
+    | 'nombre'
+    | 'telefono'
+    | 'servicio'
+    | 'fecha'
+    | 'personas'
+    | 'mensaje'
+    | 'terminos'
+    | 'datos';
   const ORDEN_CAMPOS: Campo[] = [
     'nombre',
     'telefono',
     'servicio',
+    'fecha',
+    'personas',
     'mensaje',
     'terminos',
     'datos',
   ];
+  // La ayuda de un campo sigue asociada a él, con error y sin error.
+  const AYUDAS: Partial<Record<Campo, string>> = { fecha: 'form-fecha-ayuda' };
 
   function iniciar(): void {
     const form = document.querySelector<HTMLFormElement>('[data-formulario]')!;
@@ -505,6 +570,10 @@ const servicios = Object.entries(opciones.servicios);
     const telefonoInput = form.querySelector<HTMLInputElement>('#form-telefono')!;
     const servicioSelect = form.querySelector<HTMLSelectElement>('#form-servicio')!;
     const mensajeInput = form.querySelector<HTMLTextAreaElement>('#form-mensaje')!;
+    // Solo existen si el formulario ofrece la reserva de grupos.
+    const fechaInput = form.querySelector<HTMLInputElement>('#form-fecha');
+    const personasInput = form.querySelector<HTMLInputElement>('#form-personas');
+    const camposReserva = form.querySelectorAll<HTMLElement>('[data-reserva]');
     const terminosInput = form.querySelector<HTMLInputElement>('#form-terminos')!;
     const datosInput = form.querySelector<HTMLInputElement>('#form-datos')!;
     const publicidadInput = form.querySelector<HTMLInputElement>('#form-publicidad')!;
@@ -522,10 +591,12 @@ const servicios = Object.entries(opciones.servicios);
     const otraBoton = confirmacion.querySelector<HTMLButtonElement>('[data-otra]')!;
     const estadoCopia = confirmacion.querySelector<HTMLElement>('[data-estado-copia]')!;
 
-    const controles: Record<Campo, HTMLElement> = {
+    const controles: Record<Campo, HTMLElement | null> = {
       nombre: nombreInput,
       telefono: telefonoInput,
       servicio: servicioSelect,
+      fecha: fechaInput,
+      personas: personasInput,
       mensaje: mensajeInput,
       terminos: terminosInput,
       datos: datosInput,
@@ -535,24 +606,36 @@ const servicios = Object.entries(opciones.servicios);
       return form.querySelector<HTMLElement>(`[data-error="${campo}"]`)!;
     }
 
-    function limpiarErroresCampos(): void {
-      for (const campo of ORDEN_CAMPOS) {
-        const error = errorDe(campo);
-        error.textContent = '';
-        error.hidden = true;
-        const control = controles[campo];
-        control.removeAttribute('aria-invalid');
+    function limpiarErrorCampo(campo: Campo): void {
+      const control = controles[campo];
+      if (control === null) return;
+      const error = errorDe(campo);
+      error.textContent = '';
+      error.hidden = true;
+      control.removeAttribute('aria-invalid');
+      const ayuda = AYUDAS[campo];
+      if (ayuda === undefined) {
         control.removeAttribute('aria-describedby');
+      } else {
+        control.setAttribute('aria-describedby', ayuda);
       }
+    }
+
+    function limpiarErroresCampos(): void {
+      ORDEN_CAMPOS.forEach(limpiarErrorCampo);
     }
 
     function mostrarErrorCampo(campo: Campo, mensaje: string): void {
       const error = errorDe(campo);
       error.textContent = mensaje;
       error.hidden = false;
-      const control = controles[campo];
+      const control = controles[campo]!;
       control.setAttribute('aria-invalid', 'true');
-      control.setAttribute('aria-describedby', error.id);
+      const ayuda = AYUDAS[campo];
+      control.setAttribute(
+        'aria-describedby',
+        ayuda === undefined ? error.id : `${ayuda} ${error.id}`,
+      );
     }
 
     function limpiarGeneral(): void {
@@ -573,6 +656,27 @@ const servicios = Object.entries(opciones.servicios);
       }
     }
 
+    function esReserva(): boolean {
+      return servicioSelect.value === SERVICIO_RESERVA;
+    }
+
+    function actualizarCamposReserva(): void {
+      for (const campo of camposReserva) {
+        campo.hidden = !esReserva();
+      }
+      if (fechaInput !== null) {
+        const ahora = new Date();
+        fechaInput.min = hoyEnColombia(ahora);
+        fechaInput.max = ultimoDiaReservable(ahora);
+      }
+    }
+
+    function mensajeAEnviar(): string {
+      return esReserva()
+        ? mensajeReserva(fechaInput!.value, personasInput!.value, mensajeInput.value)
+        : mensajeInput.value;
+    }
+
     function validar(): boolean {
       limpiarErroresCampos();
       const errores: Array<{ campo: Campo; mensaje: string }> = [];
@@ -591,7 +695,23 @@ const servicios = Object.entries(opciones.servicios);
         errores.push({ campo: 'servicio', mensaje: MENSAJE_SERVICIO });
       }
 
-      const mensaje = [...mensajeInput.value.trim()].length;
+      let porEnviar = mensajeInput.value;
+      if (esReserva()) {
+        const fecha = errorFecha(fechaInput!.value, new Date());
+        if (fecha !== null) {
+          errores.push({ campo: 'fecha', mensaje: fecha });
+        }
+        const personas = errorPersonas(personasInput!.value);
+        if (personas !== null) {
+          errores.push({ campo: 'personas', mensaje: personas });
+        }
+        // La frase cuenta para el límite, pero solo se escribe con datos válidos.
+        if (fecha === null && personas === null) {
+          porEnviar = mensajeAEnviar();
+        }
+      }
+
+      const mensaje = [...porEnviar.trim()].length;
       if (mensaje > 2000) {
         errores.push({ campo: 'mensaje', mensaje: MENSAJE_MAXIMO });
       } else if (SERVICIOS_CON_MENSAJE.has(servicioSelect.value) && mensaje < 10) {
@@ -610,7 +730,7 @@ const servicios = Object.entries(opciones.servicios);
         mostrarErrorCampo(error.campo, error.mensaje);
       }
       if (errores.length > 0) {
-        controles[errores[0].campo].focus();
+        controles[errores[0].campo]!.focus();
         return false;
       }
       return true;
@@ -621,7 +741,7 @@ const servicios = Object.entries(opciones.servicios);
         nombre: nombreInput.value,
         telefono: telefonoInput.value,
         servicio: servicioSelect.value,
-        mensaje: mensajeInput.value,
+        mensaje: mensajeAEnviar(),
         casillas: {
           terminos: terminosInput.checked,
           datos: datosInput.checked,
@@ -711,7 +831,7 @@ const servicios = Object.entries(opciones.servicios);
 
       const primero = ORDEN_CAMPOS.find((campo) => porCampo.has(campo));
       if (primero !== undefined) {
-        controles[primero].focus();
+        controles[primero]!.focus();
       }
     }
 
@@ -788,6 +908,7 @@ const servicios = Object.entries(opciones.servicios);
       confirmacion.hidden = true;
       form.hidden = false;
       actualizarMensajeOpcional();
+      actualizarCamposReserva();
       nombreInput.focus();
     }
 
@@ -847,13 +968,21 @@ const servicios = Object.entries(opciones.servicios);
     form.addEventListener('submit', (evento) => {
       void alEnviar(evento);
     });
-    servicioSelect.addEventListener('change', actualizarMensajeOpcional);
+    servicioSelect.addEventListener('change', () => {
+      actualizarMensajeOpcional();
+      actualizarCamposReserva();
+      limpiarErrorCampo('fecha');
+      limpiarErrorCampo('personas');
+    });
     copiarBoton.addEventListener('click', () => {
       void copiarRadicado();
     });
     otraBoton.addEventListener('click', reiniciarFormulario);
 
     actualizarMensajeOpcional();
+    // Al volver atrás, el navegador restaura el selector después de este guion:
+    // los campos se sincronizan cuando la página ya se muestra.
+    window.addEventListener('pageshow', actualizarCamposReserva);
   }
 
   iniciar();

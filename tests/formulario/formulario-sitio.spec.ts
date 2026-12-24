@@ -133,6 +133,8 @@ test('S1. El sitio real publica los servicios y los textos de las casillas de sr
 test('S2. Un envío con el primer servicio y otro con el último mandan su id y los tres textos del archivo', async ({
   page,
 }) => {
+  // Viernes en la mañana: el domingo 17 se puede reservar.
+  await page.clock.setFixedTime(new Date('2027-01-15T10:00:00-05:00'));
   const { envios, faltantes } = await abrirSitioReal(page);
   const form = page.locator('#contacto form');
   const elegidos = [idsReales[0], idsReales[idsReales.length - 1]];
@@ -141,6 +143,10 @@ test('S2. Un envío con el primer servicio y otro con el último mandan su id y 
     await form.locator('[name="nombre"]').fill('Ana María Pérez');
     await form.locator('[name="telefono"]').fill('310 774 0572');
     await form.locator('[name="servicio"]').selectOption({ value: id });
+    if (id === 'reserva-grupo') {
+      await form.locator('[name="fecha"]').fill('2027-01-17');
+      await form.locator('[name="personas"]').fill('12');
+    }
     await form.locator('[name="terminos"]').check();
     await form.locator('[name="datos"]').check();
     await form.locator('[data-enviar]').click();

@@ -102,6 +102,12 @@ async function enviarFormulario(page: Page, datos: DatosEnvio): Promise<string> 
   await form.locator('[name="nombre"]').fill(datos.nombre);
   await form.locator('[name="telefono"]').fill(datos.telefono);
   await form.locator('[name="servicio"]').selectOption({ value: datos.servicio });
+  if (datos.servicio === 'reserva-grupo') {
+    // Viernes en la mañana: el domingo 17 se puede reservar.
+    await page.clock.setFixedTime(new Date('2027-01-15T10:00:00-05:00'));
+    await form.locator('[name="fecha"]').fill('2027-01-17');
+    await form.locator('[name="personas"]').fill('12');
+  }
   await form.locator('[name="mensaje"]').fill(datos.mensaje);
   if (datos.terminos !== false) {
     await form.locator('[name="terminos"]').check();
@@ -176,7 +182,8 @@ test('E1. Un envío correcto sin publicidad guarda la solicitud y el consentimie
     servicio: PRIMER_SERVICIO,
     nombre: 'Cliente Sin Publicidad',
     telefono: '+573107740572',
-    mensaje: 'Quiero una página para mi negocio.',
+    mensaje:
+      'Reserva para 12 personas, domingo 17 de enero de 2027.\nQuiero una página para mi negocio.',
   });
   const consentimiento = consentimientoEnBase(radicado);
   expect(consentimiento).toMatchObject({
@@ -348,4 +355,21 @@ test('E7. La página servida por Apache no da errores de consola, incluidas viol
   await page.waitForTimeout(300);
   expect(erroresConsola).toEqual([]);
   expect(erroresPagina).toEqual([]);
+});
+
+test('E8. Una reserva con texto propio, con tildes y salto de línea, llega completa a la base', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const radicado = await enviarFormulario(page, {
+    nombre: 'Cliente De Reserva',
+    telefono: '310 774 0572',
+    servicio: 'reserva-grupo',
+    mensaje: 'Celebración de cumpleaños de mi mamá.\n¿Habrá sillón para niños?',
+  });
+  expect(solicitudEnBase(radicado)).toMatchObject({
+    servicio: 'reserva-grupo',
+    mensaje:
+      'Reserva para 12 personas, domingo 17 de enero de 2027.\nCelebración de cumpleaños de mi mamá.\n¿Habrá sillón para niños?',
+  });
 });
