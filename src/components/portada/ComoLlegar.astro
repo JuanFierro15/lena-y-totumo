@@ -3,9 +3,13 @@ import { Image } from 'astro:assets';
 import casa from '../../assets/fotos/casa.jpg';
 import { HORARIO_DIAS, HORARIO_HORAS } from '../../lib/horario';
 import { enlaceWhatsApp, negocio } from '../../lib/negocio';
+import { horasJuntas } from '../../lib/texto';
 
+// Con espacios que no se parten: la hora va siempre junta.
 const [apertura, cierre] = HORARIO_HORAS.split(' a ').map((hora) =>
-  hora.replace('a. m.', 'de la mañana').replace('p. m.', 'de la tarde'),
+  hora
+    .replace(' a. m.', '\u00a0de\u00a0la\u00a0mañana')
+    .replace(' p. m.', '\u00a0de\u00a0la\u00a0tarde'),
 );
 const consulta = new URLSearchParams({
   api: '1',
@@ -36,7 +40,7 @@ const mapa = `https://www.google.com/maps/search/?${consulta}`;
         <a class="boton-portada boton-portada--teja" href={mapa} target="_blank" rel="noopener">
           Abrir el mapa
         </a>
-        <a class="enlace" href="#contacto">Somos 8 o más</a>
+        <a class="enlace" href="#contacto">Reservar para 8 o más</a>
       </div>
       <p class="nota">
         Es una muestra: el mapa abre en {negocio.ciudad}, porque la dirección es de ejemplo.
@@ -49,7 +53,7 @@ const mapa = `https://www.google.com/maps/search/?${consulta}`;
       </div>
       <div>
         <dt>Horario</dt>
-        <dd>{HORARIO_DIAS}<br />{HORARIO_HORAS}</dd>
+        <dd>{HORARIO_DIAS}<br />{horasJuntas(HORARIO_HORAS)}</dd>
       </div>
       <div>
         <dt>Dirección</dt>
@@ -78,10 +82,10 @@ const mapa = `https://www.google.com/maps/search/?${consulta}`;
 
   /* La casa sale del amanecer. */
   .paisaje {
-    height: min(56vw, 680px);
+    height: min(56vw, 1000px);
     background: var(--color-amanecer);
-    -webkit-mask: linear-gradient(transparent, #000 34%);
-    mask: linear-gradient(transparent, #000 34%);
+    -webkit-mask: linear-gradient(transparent, #000 12%, #000 86%, transparent);
+    mask: linear-gradient(transparent, #000 12%, #000 86%, transparent);
   }
 
   .paisaje img {
@@ -89,7 +93,8 @@ const mapa = `https://www.google.com/maps/search/?${consulta}`;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 60%;
+    /* Las cimas quedan cerca del borde de arriba: se recorta casi todo abajo. */
+    object-position: 50% 10%;
   }
 
   .datos {

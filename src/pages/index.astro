@@ -6,14 +6,22 @@ import Horno from '../components/portada/Horno.astro';
 import Carta from '../components/portada/Carta.astro';
 import ComoLlegar from '../components/portada/ComoLlegar.astro';
 import Reserva from '../components/portada/Reserva.astro';
+import { datosEstructurados } from '../lib/datos-estructurados';
 import { HORARIO_DIAS, HORARIO_HORAS } from '../lib/horario';
 import { negocio } from '../lib/negocio';
 import '../styles/portada.css';
+
+const IMAGEN_REDES = '/redes.jpg';
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = datosEstructurados(url, new URL(IMAGEN_REDES, Astro.site).href);
 ---
 
 <Base
   titulo={`Asado huilense en Neiva | ${negocio.nombre}`}
   descripcion={`Asado al horno de leña ${negocio.zona}. ${HORARIO_DIAS}, de ${HORARIO_HORAS} Mira la carta, los precios y cómo llegar.`}
+  imagen={IMAGEN_REDES}
+  imagenDatos={{ ancho: 1200, alto: 630, alt: 'Horno de barro encendido, de noche' }}
+  jsonLd={jsonLd}
 >
   <div class="portada">
     <Hero />
@@ -31,8 +39,9 @@ import '../styles/portada.css';
 
 <script>
   import { estadoEn } from '../lib/horario';
+  import { horasJuntas } from '../lib/texto';
 
-  const texto = estadoEn(new Date()).texto;
+  const texto = horasJuntas(estadoEn(new Date()).texto);
   for (const estado of document.querySelectorAll<HTMLElement>('[data-estado]')) {
     estado.textContent = texto;
   }

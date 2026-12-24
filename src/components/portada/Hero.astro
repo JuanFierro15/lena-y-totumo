@@ -24,7 +24,12 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
     <ul class="menu__enlaces">
       <li><a href="#carta">Carta</a></li>
       <li><a href="#llegar">Cómo llegar</a></li>
-      <li><a href="#contacto">Reservar grupo</a></li>
+      <li>
+        <a href="#contacto">
+          <span class="menu__largo">Reservar grupo</span>
+          <span class="menu__corto">Grupos</span>
+        </a>
+      </li>
     </ul>
   </nav>
   <h1>Asado huilense en Neiva, toda la noche al horno</h1>
@@ -94,6 +99,10 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
     text-decoration: underline;
   }
 
+  .menu__corto {
+    display: none;
+  }
+
   h1 {
     position: relative;
     z-index: 2;
@@ -140,6 +149,22 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
     }
   }
 
+  /* La base de la portada se apaga hacia la noche: los textos y el botón van
+     encima y se leen sin un velo propio. */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 22%;
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--color-noche) 75%, transparent) 40%,
+      var(--color-noche)
+    );
+    pointer-events: none;
+  }
+
   .pie-portada {
     position: relative;
     z-index: 2;
@@ -151,20 +176,9 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
     padding-bottom: 2.25rem;
   }
 
-  /* Según la pantalla y el largo del estado, la piedra y la llama quedan
-     detrás de estos textos: cada uno lleva un velo difuso del color de la
-     noche, que sobre el negro no se nota. */
   .pie-portada p {
-    --velo: color-mix(in srgb, var(--color-noche) 80%, transparent);
     justify-self: start;
-    background: var(--velo);
-    box-shadow: 0 0 1rem 1rem var(--velo);
     text-wrap: balance;
-  }
-
-  /* El velo pasa por debajo del botón, nunca encima. */
-  .pie-portada .boton-portada {
-    position: relative;
   }
 
   .pie-portada b {
@@ -191,8 +205,17 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
       padding-block: 0.75rem;
     }
 
-    .menu__enlaces li:not(:first-child) {
+    .menu__enlaces {
+      gap: var(--espacio-4);
+    }
+
+    .menu__enlaces li:nth-child(2),
+    .menu__largo {
       display: none;
+    }
+
+    .menu__corto {
+      display: inline;
     }
 
     h1 {
@@ -200,9 +223,12 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
       font-size: var(--texto-portada-movil);
     }
 
+    /* En pantallas bajas el horno sube para que los textos de abajo queden
+       sobre lo oscuro y no sobre las brasas. */
     .boca {
-      bottom: 16%;
-      height: min(118.5vw, calc((84% - var(--techo)) / 0.865));
+      --suelo: max(16%, 9.5rem);
+      bottom: var(--suelo);
+      height: min(118.5vw, calc((100% - var(--suelo) - var(--techo)) / 0.865));
     }
 
     .pie-portada {
@@ -220,8 +246,11 @@ const zona = negocio.zona.charAt(0).toUpperCase() + negocio.zona.slice(1);
       display: none;
     }
 
+    .pie-portada b {
+      font-size: var(--texto-dato);
+    }
+
     .pie-portada .boton-portada {
-      order: -1;
       width: 100%;
     }
   }

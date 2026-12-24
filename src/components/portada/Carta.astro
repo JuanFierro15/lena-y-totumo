@@ -35,35 +35,37 @@ const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
 
 <section class="carta ancho" id="carta" aria-labelledby="carta-titulo">
   <h2 id="carta-titulo">Lo que sale del horno</h2>
-  <div class="rejilla" style={`--columnas: ${columnas.length}`}>
-    {
-      columnas.map((columna) => (
-        <ul class="columna">
-          {columna.map(({ plato, foto, forma }) => (
-            <li class="plato" data-plato={plato.id}>
-              <div class={`plato__foto plato__foto--${forma}`}>
-                <Image
-                  src={foto.imagen}
-                  alt={foto.alt}
-                  widths={[360, 540, 720, 960, 1280]}
-                  sizes={`(max-width: 760px) 90vw, ${Math.ceil(90 / columnas.length)}vw`}
-                  format="webp"
-                  style={foto.encuadre && `object-position: ${foto.encuadre}`}
-                />
-              </div>
-              <div class="plato__datos">
-                <h3>
-                  <span class="plato__nombre">{plato.nombre}</span>
-                </h3>
-                <span class="plato__precio">{formatoPesos(plato.precio)}</span>
-                {plato.detalle !== null && <span class="plato__detalle">{plato.detalle}</span>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ))
-    }
-  </div>
+  {
+    columnas.length > 0 && (
+      <div class="rejilla" style={`--columnas: ${columnas.length}`}>
+        {columnas.map((columna) => (
+          <ul class="columna">
+            {columna.map(({ plato, foto, forma }) => (
+              <li class="plato" data-plato={plato.id}>
+                <div class={`plato__foto plato__foto--${forma}`}>
+                  <Image
+                    src={foto.imagen}
+                    alt={foto.alt}
+                    widths={[360, 540, 720, 960, 1280]}
+                    sizes={`(max-width: 760px) 90vw, ${Math.ceil(90 / columnas.length)}vw`}
+                    format="webp"
+                    style={foto.encuadre && `object-position: ${foto.encuadre}`}
+                  />
+                </div>
+                <div class="plato__datos">
+                  <h3>
+                    <span class="plato__nombre">{plato.nombre}</span>
+                  </h3>
+                  <span class="plato__precio">{formatoPesos(plato.precio)}</span>
+                  {plato.detalle !== null && <span class="plato__detalle">{plato.detalle}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    )
+  }
   {
     sinFoto.length > 0 && (
       <ul class="fila">
@@ -99,18 +101,17 @@ const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
 
   .rejilla,
   .columna {
-    display: grid;
     gap: clamp(1.25rem, 2.4vw, 2.25rem);
-    align-content: start;
   }
 
   .rejilla {
+    display: grid;
     grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
-    align-items: start;
   }
 
   .columna {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
   }
 
   .plato {
@@ -123,8 +124,26 @@ const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
     border-radius: var(--radio-boton);
   }
 
+  /* La foto alta mide 3:4 y crece lo que falte para que las dos columnas
+     cierren a la misma altura: se recorta, no se deforma. */
+  .plato:has(.plato__foto--alta) {
+    flex-grow: 1;
+    grid-template-rows: 1fr auto;
+  }
+
   .plato__foto--alta {
-    aspect-ratio: 3 / 4;
+    position: relative;
+  }
+
+  .plato__foto--alta::before {
+    content: '';
+    display: block;
+    padding-top: calc(100% * 4 / 3);
+  }
+
+  .plato__foto--alta img {
+    position: absolute;
+    inset: 0;
   }
 
   .plato__foto--media {
@@ -183,13 +202,12 @@ const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
   .plato__detalle {
     display: block;
     margin-top: 0.35rem;
-    font-size: var(--texto-base);
+    font-size: var(--texto-lg);
     line-height: 1.4;
   }
 
   .plato__datos .plato__detalle {
     grid-column: 1;
-    opacity: 0.86;
   }
 
   .fila {
@@ -198,6 +216,11 @@ const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
     gap: 2.25rem;
     margin-top: clamp(3rem, 5vw, 4.5rem);
     color: var(--color-noche-titulo);
+  }
+
+  /* Sin platos con foto, la fila queda justo bajo el título. */
+  h2 + .fila {
+    margin-top: 0;
   }
 
   .fila h3 {
@@ -219,26 +242,55 @@ const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
   }
 
   @media (max-width: 760px) {
+    .rejilla {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .rejilla,
     .columna {
-      grid-template-columns: minmax(0, 1fr);
       gap: 2.75rem;
     }
 
     .fila {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--espacio-6) var(--espacio-5);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--espacio-6);
+    }
+
+    .fila__plato {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--espacio-5);
+      align-items: baseline;
+    }
+
+    .fila h3 {
+      display: block;
+      min-height: 0;
     }
 
     .fila h3,
     .fila .plato__precio {
       font-size: var(--texto-fila-movil);
     }
+
+    .fila .plato__precio {
+      grid-column: 2;
+      grid-row: 1;
+      margin-top: 0;
+    }
+
+    .fila .plato__detalle {
+      grid-column: 1;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .plato__foto img {
       transition: none;
+    }
+
+    .plato:hover img {
+      transform: none;
     }
   }
 </style>

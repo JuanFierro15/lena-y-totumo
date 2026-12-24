@@ -3,7 +3,7 @@ import Formulario from '../formulario/Formulario.astro';
 ---
 
 <section class="reserva ancho" id="contacto" aria-labelledby="contacto-titulo">
-  <div>
+  <div class="reserva__titulo">
     <h2 id="contacto-titulo">¿Son ocho o más?</h2>
     <p>
       Déjanos el día y cuántos vienen. Te confirmamos por WhatsApp. Para grupos más pequeños no hace
@@ -30,6 +30,15 @@ import Formulario from '../formulario/Formulario.astro';
 
   p {
     max-width: 27rem;
+  }
+
+  @media (min-width: 761px) {
+    /* El título acompaña mientras dura el formulario. */
+    .reserva__titulo {
+      position: sticky;
+      top: var(--espacio-6);
+      align-self: start;
+    }
   }
 
   @media (max-width: 760px) {

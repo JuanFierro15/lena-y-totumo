@@ -2,10 +2,28 @@
 // build y en el navegador, y no dependen de la zona horaria de quien mira.
 
 export const HORARIO_DIAS = 'Viernes a domingo y festivos';
-export const HORARIO_HORAS = '11:30 a. m. a 5:00 p. m.';
+/**
+ * Apertura y cierre en hora de Colombia, como HH:MM de 24 horas. Es el único
+ * lugar donde se escriben: de aquí salen los textos, las reglas y el JSON-LD.
+ */
+export const APERTURA = '11:30';
+export const CIERRE = '17:00';
 
-const APERTURA = 11 * 60 + 30;
-const CIERRE = 17 * 60;
+/** Los minutos que van desde la medianoche hasta una hora HH:MM. */
+export function minutosDe(hora: string): number {
+  const [horas, minutos] = hora.split(':').map(Number);
+  return horas * 60 + minutos;
+}
+
+/** La hora HH:MM como se lee en Colombia: la hora de 1 a 12 con "a. m." o "p. m.". */
+function horaTexto(hora: string): string {
+  const [horas, minutos] = hora.split(':');
+  const horas24 = Number(horas);
+  return `${((horas24 + 11) % 12) + 1}:${minutos} ${horas24 < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+export const HORARIO_HORAS = `${horaTexto(APERTURA)} a ${horaTexto(CIERRE)}`;
+
 const DIA_MS = 86_400_000;
 /** Colombia está en UTC-5 todo el año. */
 const DESFASE_COLOMBIA_MS = 5 * 3_600_000;
@@ -72,11 +90,11 @@ export function estadoEn(instante: Date): { abierto: boolean; texto: string } {
   const minutos = local.getUTCHours() * 60 + local.getUTCMinutes();
 
   if (abreElDia(fechaTexto(hoy))) {
-    if (minutos < APERTURA) {
-      return { abierto: false, texto: 'Hoy abrimos a las 11:30 a. m.' };
+    if (minutos < minutosDe(APERTURA)) {
+      return { abierto: false, texto: `Hoy abrimos a las ${horaTexto(APERTURA)}` };
     }
-    if (minutos < CIERRE) {
-      return { abierto: true, texto: 'Abierto ahora, hasta las 5:00 p. m.' };
+    if (minutos < minutosDe(CIERRE)) {
+      return { abierto: true, texto: `Abierto ahora, hasta las ${horaTexto(CIERRE)}` };
     }
   }
 
@@ -85,5 +103,5 @@ export function estadoEn(instante: Date): { abierto: boolean; texto: string } {
     dias += 1;
   }
   const cuando = dias === 1 ? 'mañana' : `el ${NOMBRES_DIA[diaSemana(hoy + dias * DIA_MS)]}`;
-  return { abierto: false, texto: `Cerrado ahora. Abrimos ${cuando} a las 11:30 a. m.` };
+  return { abierto: false, texto: `Cerrado ahora. Abrimos ${cuando} a las ${horaTexto(APERTURA)}` };
 }
