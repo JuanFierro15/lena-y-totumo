@@ -1339,3 +1339,18 @@ test.describe('con la reserva del sitio', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 });
+
+test('D42. Las marcas de lo que falta se ven igual en el aviso del formulario y en las páginas legales', async ({
+  page,
+}) => {
+  for (const [ruta, zona] of [
+    ['/', '#contacto'],
+    ['/legal/datos-personales/', 'main'],
+  ]) {
+    await page.goto(ruta);
+    const marca = page.locator(`${zona} .legal-marca`).first();
+    await expect(marca, ruta).toBeVisible();
+    await expect(marca, ruta).toHaveCSS('background-color', 'rgb(168, 67, 31)');
+    await expect(marca, ruta).toHaveCSS('color', 'rgb(238, 240, 234)');
+  }
+});

@@ -58,3 +58,14 @@ a {
   white-space: nowrap;
   border: 0;
 }
+
+/* Lo que falta en un texto legal. Se ve igual en su página y en el aviso del formulario. */
+.legal-marca {
+  padding: 0 var(--espacio-1);
+  background-color: var(--color-acento);
+  color: var(--color-fondo);
+  font-weight: 500;
+  border-radius: var(--radio-sm);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}

@@ -1279,10 +1279,10 @@ async function probarSenal(senal: 'SIGINT' | 'SIGTERM', codigoEsperado: number):
   const exitOriginal = process.exit;
   const codigos: Array<number | undefined> = [];
   let promesa: Promise<number> | undefined;
-  // Playwright cierra su navegador con estas señales y la prueba siguiente se
-  // quedaría sin él: sus oyentes se apartan mientras se emite la del script.
-  const oyentesAjenos = process.listeners(senal);
-  for (const oyente of oyentesAjenos) process.removeListener(senal, oyente);
+  // Playwright también escucha estas señales y cierra su navegador al recibirlas:
+  // sin apartarlo, falla la siguiente prueba que abra una página.
+  const ajenos = process.rawListeners(senal) as NodeJS.SignalsListener[];
+  for (const ajeno of ajenos) process.off(senal, ajeno);
   try {
     promesa = modulo.ejecutarCli([], repo);
     await esperarHasta(() => existsSync(marcadorInicio), 5000);
@@ -1303,7 +1303,6 @@ async function probarSenal(senal: 'SIGINT' | 'SIGTERM', codigoEsperado: number):
     expect(existsSync(marcadorVivo)).toBe(false);
   } finally {
     process.exit = exitOriginal;
-    for (const oyente of oyentesAjenos) process.on(senal, oyente);
     if (envInicio === undefined) delete process.env.FAKE_CLI_MARCADOR_INICIO;
     else process.env.FAKE_CLI_MARCADOR_INICIO = envInicio;
     if (envVivo === undefined) delete process.env.FAKE_CLI_MARCADOR_VIVO;
@@ -1314,6 +1313,7 @@ async function probarSenal(senal: 'SIGINT' | 'SIGTERM', codigoEsperado: number):
         new Promise((resolve) => setTimeout(resolve, 4000)),
       ]);
     }
+    for (const ajeno of ajenos) process.on(senal, ajeno);
     if (existsSync(copia)) modulo.borrarCopia(repo);
   }
 }

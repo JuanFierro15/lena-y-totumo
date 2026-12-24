@@ -209,16 +209,6 @@
   border-bottom-color: var(--color-acento);
 }
 
-.legal-marca {
-  padding: 0 var(--espacio-1);
-  background-color: var(--color-acento);
-  color: var(--color-fondo);
-  font-weight: 500;
-  border-radius: var(--radio-sm);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
 @media print {
   .legal-barra,
   .legal-acciones,
