@@ -1,0 +1,10 @@
+[
+  { "id": "asado", "nombre": "Asado huilense", "detalle": "con insulso, arepa y yuca", "precio": 34000 },
+  { "id": "compartir", "nombre": "Asado para compartir", "detalle": "para 3 personas", "precio": 95000 },
+  { "id": "costilla", "nombre": "Costilla al horno de leña", "detalle": null, "precio": 36000 },
+  { "id": "sancocho", "nombre": "Sancocho de gallina", "detalle": "solo los domingos", "precio": 32000 },
+  { "id": "infantil", "nombre": "Plato infantil", "detalle": null, "precio": 18000 },
+  { "id": "envueltos", "nombre": "Envueltos de maíz", "detalle": "2 unidades", "precio": 8000 },
+  { "id": "cholupa", "nombre": "Jugo de cholupa", "detalle": null, "precio": 9000 },
+  { "id": "limonada", "nombre": "Limonada de panela", "detalle": "la jarra", "precio": 16000 }
+]

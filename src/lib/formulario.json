@@ -5,8 +5,7 @@
     "publicidad": "Quiero recibir novedades y promociones por WhatsApp"
   },
   "servicios": {
-    "servicio-principal": "Servicio principal",
-    "otro-servicio": "Otro servicio",
-    "asesoria": "Aún no sé, quiero asesoría"
+    "reserva-grupo": "Reserva para un grupo de 8 o más",
+    "otra-consulta": "Otra consulta"
   }
 }

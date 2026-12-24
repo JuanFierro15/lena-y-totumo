@@ -475,9 +475,9 @@ test('P5. La portada tiene la sección de contacto con su h2 y el formulario den
 
   const titulo = seccion.locator('h2#contacto-titulo');
   await expect(titulo).toHaveCount(1);
-  await expect(titulo).toHaveText('Contacto');
+  await expect(titulo).toHaveText('Reserva para grupos');
   await expect(seccion.locator('p').first()).toHaveText(
-    'Cuéntanos qué necesitas y te respondemos pronto.',
+    'Para 8 personas o más. Te confirmamos por WhatsApp.',
   );
 
   const contenedor = seccion.locator('div[data-seccion="formulario"]');

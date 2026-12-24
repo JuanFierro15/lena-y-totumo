@@ -11,7 +11,7 @@ export interface ConfiguracionSeo {
 }
 
 export const configuracionSeo: ConfiguracionSeo = {
-  servicio: 'sitios web',
-  variantes: ['sitio web', 'páginas web', 'página web'],
+  servicio: 'asado huilense',
+  variantes: ['restaurante', 'asadero'],
   ciudad: 'Neiva',
 };
