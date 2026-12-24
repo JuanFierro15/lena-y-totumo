@@ -24,19 +24,27 @@ const anio = fechaLegalDelBuild().slice(0, 4);
 ---
 
 <footer class="pie">
-  <nav aria-label="Documentos legales">
-    <ul class="pie__lista">
-      {
-        enlaces.map((enlace) => (
-          <li>
-            <a class="pie__enlace" href={enlace.href}>
-              {enlace.texto}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
-  <p class="pie__copyright">© {anio} {negocio.nombre}</p>
-  {SITIO_DE_MUESTRA && <p>Sitio de muestra de Pharos Dev, negocio ficticio</p>}
+  <div class="pie__contenido">
+    <div>
+      <p class="pie__marca">{negocio.nombre}</p>
+      <p class="pie__copyright">© {anio} {negocio.nombre}</p>
+    </div>
+    <nav aria-label="Documentos legales">
+      <ul class="pie__lista">
+        {
+          enlaces.map((enlace) => (
+            <li>
+              <a class="pie__enlace" href={enlace.href}>
+                {enlace.texto}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="pie__avisos">
+      {SITIO_DE_MUESTRA && <p>Sitio de muestra de Pharos Dev, negocio ficticio</p>}
+      <p>Las fotos son de referencia y no muestran el local, los platos ni a la gente del restaurante.</p>
+    </div>
+  </div>
 </footer>

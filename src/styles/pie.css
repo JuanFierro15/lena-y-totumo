@@ -1,18 +1,36 @@
-/* Pie común del sitio: enlaces legales publicados y copyright del negocio. */
+/* Pie común del sitio: nombre del negocio, enlaces legales publicados y avisos. */
 .pie {
-  display: grid;
-  gap: var(--espacio-4);
-  padding: var(--espacio-6) var(--espacio-4);
-  background-color: var(--color-fondo);
-  color: var(--color-texto-secundario);
+  padding: var(--espacio-8) 0;
+  background-color: var(--color-pie);
+  color: var(--color-pie-texto);
   font-family: var(--fuente-texto);
+  font-size: var(--texto-base);
+  line-height: 1.6;
+}
+
+.pie__contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: var(--espacio-7);
+  width: min(1280px, 100% - clamp(2.5rem, 9vw, 8rem));
+  margin-inline: auto;
+}
+
+.pie__marca {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-marca-pie);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.pie__copyright {
+  margin-block-start: var(--espacio-3);
   font-size: var(--texto-sm);
 }
 
 .pie__lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-1) var(--espacio-5);
+  display: grid;
+  justify-items: start;
   padding: 0;
   list-style: none;
 }
@@ -21,13 +39,25 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  color: var(--color-primario);
-  font-size: var(--texto-sm);
+  color: var(--color-pie-texto);
+  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
 
-.pie__copyright {
-  color: var(--color-texto-secundario);
+.pie__enlace:focus-visible {
+  outline-color: var(--color-foco-noche);
+}
+
+.pie__avisos {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-2);
+}
+
+@media (max-width: 760px) {
+  .pie__contenido {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media print {

@@ -22,8 +22,8 @@
   min-height: 2.75rem;
   color: var(--color-primario);
   font-family: var(--fuente-titulos);
-  font-size: var(--texto-lg);
-  font-weight: 700;
+  font-size: var(--texto-xl);
+  font-weight: 400;
   text-decoration: none;
 }
 
@@ -163,7 +163,7 @@
 
 .legal-lectura strong {
   color: var(--color-primario);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .legal-lectura a {

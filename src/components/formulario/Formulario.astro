@@ -185,7 +185,6 @@ const servicios = Object.entries(opciones.servicios);
   .formulario {
     display: grid;
     gap: var(--espacio-6);
-    max-width: 40rem;
     color: var(--color-texto);
   }
 
@@ -195,16 +194,22 @@ const servicios = Object.entries(opciones.servicios);
 
   .formulario__formulario {
     display: grid;
-    gap: var(--espacio-5);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-5) 1.75rem;
+  }
+
+  /* Solo el nombre y el teléfono van lado a lado. */
+  .formulario__formulario > :nth-child(n + 3) {
+    grid-column: 1 / -1;
   }
 
   .formulario__campo {
     display: grid;
+    align-content: start;
     gap: var(--espacio-2);
   }
 
   .formulario__etiqueta {
-    font-size: var(--texto-sm);
     font-weight: 600;
     color: var(--color-texto);
   }
@@ -217,23 +222,24 @@ const servicios = Object.entries(opciones.servicios);
   .formulario__control {
     width: 100%;
     min-width: 0;
-    min-height: var(--espacio-7);
-    padding: var(--espacio-2) var(--espacio-3);
-    font: 400 var(--texto-base) / 1.5 var(--fuente-texto);
+    min-height: 3.375rem;
+    padding: var(--espacio-3) var(--espacio-4);
+    font: inherit;
     color: var(--color-texto);
-    background-color: var(--color-fondo);
-    border: 1px solid var(--color-borde);
-    border-radius: var(--radio-sm);
+    background-color: var(--color-campo);
+    border: 1px solid var(--color-borde-campo);
+    border-radius: var(--radio-boton);
   }
 
   textarea.formulario__control {
+    height: 6.5rem;
     resize: vertical;
   }
 
   .formulario__control option,
   .formulario__control optgroup {
     color: var(--color-texto);
-    background-color: var(--color-fondo);
+    background-color: var(--color-campo);
   }
 
   .formulario__control[aria-invalid='true'] {
@@ -255,33 +261,48 @@ const servicios = Object.entries(opciones.servicios);
   .formulario__casilla {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--espacio-2) var(--espacio-3);
+    gap: var(--espacio-2) var(--espacio-5);
     align-items: center;
   }
 
+  /* La casilla se ve de 22 px; la zona de toque sigue siendo de 48 px. */
   .formulario__casilla-control {
     appearance: none;
     display: grid;
     place-content: center;
     width: var(--espacio-7);
     height: var(--espacio-7);
-    margin: 0;
-    background-color: var(--color-fondo);
-    border: 1px solid var(--color-borde);
-    border-radius: var(--radio-sm);
+    margin: 0 -0.8125rem;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radio-boton);
     cursor: pointer;
   }
 
-  .formulario__casilla-control::before {
+  .formulario__casilla-control::before,
+  .formulario__casilla-control::after {
     content: '';
-    width: var(--espacio-5);
-    height: var(--espacio-5);
+    grid-area: 1 / 1;
+    place-self: center;
+  }
+
+  .formulario__casilla-control::before {
+    width: 1.375rem;
+    height: 1.375rem;
+    background-color: var(--color-campo);
+    border: 1px solid var(--color-borde-campo);
+    border-radius: var(--radio-boton);
+  }
+
+  .formulario__casilla-control::after {
+    width: var(--espacio-4);
+    height: var(--espacio-4);
     transform: scale(0);
-    background-color: var(--color-primario);
+    background-color: var(--color-acento);
     clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 60%);
   }
 
-  .formulario__casilla-control:checked::before {
+  .formulario__casilla-control:checked::after {
     transform: scale(1);
   }
 
@@ -291,7 +312,8 @@ const servicios = Object.entries(opciones.servicios);
     align-items: center;
     gap: var(--espacio-1) var(--espacio-3);
     min-height: var(--espacio-7);
-    font-size: var(--texto-sm);
+    font-size: var(--texto-base);
+    line-height: 1.45;
     overflow-wrap: anywhere;
   }
 
@@ -304,7 +326,6 @@ const servicios = Object.entries(opciones.servicios);
     align-items: center;
     min-height: var(--espacio-7);
     color: var(--color-primario);
-    font-weight: 500;
   }
 
   .formulario__casilla .formulario__error {
@@ -344,27 +365,34 @@ const servicios = Object.entries(opciones.servicios);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--espacio-7);
-    padding: var(--espacio-2) var(--espacio-4);
-    font: 600 var(--texto-base) / 1.5 var(--fuente-texto);
-    color: var(--color-fondo);
-    background-color: var(--color-primario);
-    border: 2px solid var(--color-primario);
-    border-radius: var(--radio-sm);
+    min-height: 3.5rem;
+    padding: var(--espacio-2) var(--espacio-6);
+    font: 600 var(--texto-lg) / 1.5 var(--fuente-texto);
+    color: var(--color-sobre-teja);
+    background-color: var(--color-acento);
+    border: 2px solid var(--color-acento);
+    border-radius: var(--radio-boton);
     cursor: pointer;
   }
 
-  .formulario__boton--secundario {
-    color: var(--color-primario);
+  .formulario__boton:hover {
+    background-color: var(--color-teja-oscura);
+    border-color: var(--color-teja-oscura);
+  }
+
+  .formulario__boton--secundario,
+  .formulario__boton--secundario:hover {
+    color: var(--color-acento);
     background-color: var(--color-fondo);
+    border-color: var(--color-acento);
   }
 
   .formulario__exito {
     display: grid;
     gap: var(--espacio-4);
     padding: var(--espacio-5);
-    background-color: var(--color-fondo);
-    border: 1px solid var(--color-borde);
+    background-color: var(--color-campo);
+    border: 1px solid var(--color-borde-campo);
     border-top: 2px solid var(--color-primario);
     border-radius: var(--radio-md);
   }
@@ -380,7 +408,7 @@ const servicios = Object.entries(opciones.servicios);
 
   .formulario__radicado {
     color: var(--color-texto);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     overflow-wrap: anywhere;
     user-select: text;
   }
@@ -413,6 +441,16 @@ const servicios = Object.entries(opciones.servicios);
     display: inline;
     padding-block: var(--espacio-4);
     color: var(--color-primario);
+  }
+
+  @media (max-width: 760px) {
+    .formulario__formulario {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .formulario__acciones .formulario__boton {
+      width: 100%;
+    }
   }
 </style>
 

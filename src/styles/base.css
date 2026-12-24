@@ -19,12 +19,16 @@ body {
   line-height: 1.5;
   color: var(--color-texto);
   background-color: var(--color-fondo);
+  -webkit-font-smoothing: antialiased;
+  /* Con las cifras por defecto de Rosario, el 0 parece una o. */
+  font-variant-numeric: lining-nums;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--fuente-titulos);
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -39,8 +43,8 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-acento);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-acento);
+  outline-offset: 3px;
 }
 
 .solo-lectores {

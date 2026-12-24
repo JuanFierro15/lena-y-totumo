@@ -1,0 +1,244 @@
+---
+import { Image } from 'astro:assets';
+import { carta } from '../../lib/carta';
+import { fotosDePlatos } from '../../lib/fotos';
+import { formatoPesos } from '../../lib/negocio';
+
+// Las formas de las fotos en cada columna, según cuántos platos con foto haya:
+// así, si se borra un plato, las demás se reacomodan y no queda un hueco.
+const COMPOSICIONES = [
+  [],
+  [['panoramica']],
+  [['media'], ['media']],
+  [['vertical'], ['vertical'], ['vertical']],
+  [
+    ['alta', 'media'],
+    ['media', 'alta'],
+  ],
+  [
+    ['alta', 'media'],
+    ['ancha', 'ancha', 'ancha'],
+  ],
+];
+
+const conFoto = fotosDePlatos.flatMap((foto) => {
+  const plato = carta.find((candidato) => candidato.id === foto.id);
+  return plato === undefined ? [] : [{ plato, foto }];
+});
+const sinFoto = carta.filter((plato) => !fotosDePlatos.some((foto) => foto.id === plato.id));
+
+let siguiente = 0;
+const columnas = COMPOSICIONES[conFoto.length].map((formas) =>
+  formas.map((forma) => ({ forma, ...conFoto[siguiente++] })),
+);
+---
+
+<section class="carta ancho" id="carta" aria-labelledby="carta-titulo">
+  <h2 id="carta-titulo">Lo que sale del horno</h2>
+  <div class="rejilla" style={`--columnas: ${columnas.length}`}>
+    {
+      columnas.map((columna) => (
+        <ul class="columna">
+          {columna.map(({ plato, foto, forma }) => (
+            <li class="plato" data-plato={plato.id}>
+              <div class={`plato__foto plato__foto--${forma}`}>
+                <Image
+                  src={foto.imagen}
+                  alt={foto.alt}
+                  widths={[360, 540, 720, 960, 1280]}
+                  sizes={`(max-width: 760px) 90vw, ${Math.ceil(90 / columnas.length)}vw`}
+                  format="webp"
+                  style={foto.encuadre && `object-position: ${foto.encuadre}`}
+                />
+              </div>
+              <div class="plato__datos">
+                <h3>
+                  <span class="plato__nombre">{plato.nombre}</span>
+                </h3>
+                <span class="plato__precio">{formatoPesos(plato.precio)}</span>
+                {plato.detalle !== null && <span class="plato__detalle">{plato.detalle}</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ))
+    }
+  </div>
+  {
+    sinFoto.length > 0 && (
+      <ul class="fila">
+        {sinFoto.map((plato) => (
+          <li class="fila__plato" data-plato={plato.id}>
+            <h3>
+              <span class="plato__nombre">{plato.nombre}</span>
+            </h3>
+            <span class="plato__precio">{formatoPesos(plato.precio)}</span>
+            {plato.detalle !== null && <span class="plato__detalle">{plato.detalle}</span>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <p class="carta__aviso">Fotos de referencia: no son los platos del restaurante.</p>
+</section>
+
+<style>
+  .carta {
+    padding-block: clamp(4rem, 8vw, 7rem) var(--amanece);
+  }
+
+  h2 {
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+    font-size: var(--texto-seccion);
+  }
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  .rejilla,
+  .columna {
+    display: grid;
+    gap: clamp(1.25rem, 2.4vw, 2.25rem);
+    align-content: start;
+  }
+
+  .rejilla {
+    grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .columna {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plato {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+
+  .plato__foto {
+    overflow: hidden;
+    border-radius: var(--radio-boton);
+  }
+
+  .plato__foto--alta {
+    aspect-ratio: 3 / 4;
+  }
+
+  .plato__foto--media {
+    aspect-ratio: 4 / 3.1;
+  }
+
+  .plato__foto--ancha {
+    aspect-ratio: 3 / 2;
+  }
+
+  .plato__foto--vertical {
+    aspect-ratio: 4 / 5;
+  }
+
+  .plato__foto--panoramica {
+    aspect-ratio: 16 / 9;
+  }
+
+  .plato__foto img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .plato:hover img {
+    transform: scale(1.035);
+  }
+
+  .plato__datos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--espacio-5);
+    align-items: baseline;
+  }
+
+  .plato__datos h3,
+  .plato__datos .plato__precio {
+    font-size: var(--texto-plato);
+  }
+
+  .plato__precio {
+    font-family: var(--fuente-titulos);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.015em;
+  }
+
+  .plato__datos .plato__precio {
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--color-precio);
+  }
+
+  .plato__detalle {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: var(--texto-base);
+    line-height: 1.4;
+  }
+
+  .plato__datos .plato__detalle {
+    grid-column: 1;
+    opacity: 0.86;
+  }
+
+  .fila {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.25rem;
+    margin-top: clamp(3rem, 5vw, 4.5rem);
+    color: var(--color-noche-titulo);
+  }
+
+  .fila h3 {
+    display: flex;
+    align-items: flex-end;
+    min-height: 2em;
+    font-size: var(--texto-fila);
+  }
+
+  .fila .plato__precio {
+    display: block;
+    margin-top: var(--espacio-2);
+    font-size: var(--texto-fila);
+  }
+
+  .carta__aviso {
+    margin-top: 2.5rem;
+    font-size: var(--texto-sm);
+  }
+
+  @media (max-width: 760px) {
+    .rejilla,
+    .columna {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.75rem;
+    }
+
+    .fila {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--espacio-6) var(--espacio-5);
+    }
+
+    .fila h3,
+    .fila .plato__precio {
+      font-size: var(--texto-fila-movil);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plato__foto img {
+      transition: none;
+    }
+  }
+</style>

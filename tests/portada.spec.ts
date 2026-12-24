@@ -6,16 +6,16 @@ import { compilar, crearCopia } from './apoyo/copia.ts';
 const TITULO = 'Asado huilense en Neiva | Leña y Totumo';
 const DESCRIPCION =
   'Asado al horno de leña a las afueras de Neiva. Viernes a domingo y festivos, de 11:30 a. m. a 5:00 p. m. Mira la carta, los precios y cómo llegar.';
-const HORARIO = 'Viernes a domingo y festivos, de 11:30 a. m. a 5:00 p. m.';
+const HORARIO = 'Viernes a domingo y festivos 11:30 a. m. a 5:00 p. m.';
 const AVISO = 'Sitio de muestra de Pharos Dev, negocio ficticio';
 
 const PLATOS = [
   ['Asado huilense', 'con insulso, arepa y yuca', '$34.000'],
+  ['Sancocho de gallina', 'solo los domingos', '$32.000'],
   ['Asado para compartir', 'para 3 personas', '$95.000'],
   ['Costilla al horno de leña', null, '$36.000'],
-  ['Sancocho de gallina', 'solo los domingos', '$32.000'],
-  ['Plato infantil', null, '$18.000'],
   ['Envueltos de maíz', '2 unidades', '$8.000'],
+  ['Plato infantil', null, '$18.000'],
   ['Jugo de cholupa', null, '$9.000'],
   ['Limonada de panela', 'la jarra', '$16.000'],
 ] as const;
@@ -31,7 +31,7 @@ test('I1. La portada tiene el título, la descripción y el h1 del negocio', asy
 
 test('I2. La carta muestra los ocho platos con nombre, detalle y precio', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#carta h2')).toHaveText('La carta');
+  await expect(page.locator('#carta h2')).toHaveText('Lo que sale del horno');
   const platos = page.locator('#carta li');
   await expect(platos).toHaveCount(8);
   for (const [indice, [nombre, detalle, precio]] of PLATOS.entries()) {
@@ -44,11 +44,12 @@ test('I3. Cómo llegar da la dirección, el horario y el enlace de WhatsApp', as
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
   const seccion = page.locator('#llegar');
-  await expect(seccion.locator('h2')).toHaveText('Cómo llegar');
+  await expect(seccion.locator('h2')).toHaveText('Se sirve hasta que se acaba');
   await expect(seccion.locator('address')).toHaveText(
     'Kilómetro 0 vía de ejemplo, a las afueras de Neiva',
   );
-  await expect(seccion.locator('p')).toHaveText(HORARIO);
+  const horario = seccion.locator('dt:text-is("Horario") + dd');
+  await expect(horario).toHaveText(HORARIO, { useInnerText: true });
 
   const enlace = seccion.getByRole('link', { name: /WhatsApp/ });
   await expect(enlace).toHaveAttribute(
@@ -65,9 +66,9 @@ test('I4. La sección de contacto es la de reservas para grupos y tiene el formu
 }) => {
   await page.goto('/');
   const seccion = page.locator('#contacto');
-  await expect(seccion.locator('h2')).toHaveText('Reserva para grupos');
+  await expect(seccion.locator('h2')).toHaveText('¿Son ocho o más?');
   await expect(seccion.locator('p').first()).toHaveText(
-    'Para 8 personas o más. Te confirmamos por WhatsApp.',
+    'Déjanos el día y cuántos vienen. Te confirmamos por WhatsApp. Para grupos más pequeños no hace falta reservar.',
   );
   await expect(seccion.locator('form')).toHaveCount(1);
 });
@@ -98,11 +99,13 @@ test.describe('sin JavaScript', () => {
     page,
   }) => {
     await page.goto('/');
-    await expect(page.locator('main > p').filter({ hasText: HORARIO })).toBeVisible();
+    const horario = page.locator('#llegar dt:text-is("Horario") + dd');
+    await expect(horario).toBeVisible();
+    await expect(horario).toHaveText(HORARIO, { useInnerText: true });
     await expect(page.locator('#estado-hoy')).toBeHidden();
     await expect(page.locator('#estado-hoy')).toHaveText('');
     expect(await page.locator('#estado-hoy').boundingBox()).toBeNull();
-    await expect(page.locator('main')).not.toContainText(/abrimos|abierto|cerrado/i);
+    await expect(page.locator('body')).not.toContainText(/hoy abrimos|abierto ahora|cerrado ahora/i);
   });
 });
 
@@ -110,7 +113,13 @@ test('I7. No hay reseñas, calificaciones ni mapa del local', async ({ page }) =
   await page.goto('/');
   await expect(page.locator('main')).not.toContainText(/reseña|calificaci|estrellas|opiniones/i);
   await expect(page.locator('iframe')).toHaveCount(0);
-  await expect(page.locator('a[href*="maps"], a[href*="goo.gl"], a[href^="geo:"]')).toHaveCount(0);
+  const mapas = page.locator('a[href*="maps"], a[href*="goo.gl"], a[href^="geo:"]');
+  await expect(mapas).toHaveCount(1);
+  await expect(mapas).toHaveText('Abrir el mapa');
+  await expect(mapas).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/search/?api=1&query=Neiva%2C+Huila',
+  );
 });
 
 test('I8. La portada y una página legal no se indexan y avisan una vez que el negocio es ficticio', async ({

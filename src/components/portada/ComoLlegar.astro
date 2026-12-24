@@ -1,0 +1,171 @@
+---
+import { Image } from 'astro:assets';
+import casa from '../../assets/fotos/casa.jpg';
+import { HORARIO_DIAS, HORARIO_HORAS } from '../../lib/horario';
+import { enlaceWhatsApp, negocio } from '../../lib/negocio';
+
+const [apertura, cierre] = HORARIO_HORAS.split(' a ').map((hora) =>
+  hora.replace('a. m.', 'de la mañana').replace('p. m.', 'de la tarde'),
+);
+const consulta = new URLSearchParams({
+  api: '1',
+  query: `${negocio.ciudad}, ${negocio.departamento}`,
+});
+const mapa = `https://www.google.com/maps/search/?${consulta}`;
+---
+
+<section class="llegar" id="llegar" aria-labelledby="llegar-titulo">
+  <div class="amanecer">
+    <div class="paisaje">
+      <Image
+        src={casa}
+        alt="Casa de teja entre árboles, con montañas al fondo"
+        widths={[480, 768, 1024, 1280, 1600, 2000]}
+        sizes="(max-width: 760px) 140vw, 100vw"
+        format="webp"
+      />
+    </div>
+  </div>
+  <div class="datos ancho">
+    <div>
+      <h2 id="llegar-titulo">Se sirve hasta que se acaba</h2>
+      <p class="datos__relato">
+        Abrimos a las {apertura} y cerramos a las {cierre}, o antes si se acaba el asado.
+      </p>
+      <div class="acciones">
+        <a class="boton-portada boton-portada--teja" href={mapa} target="_blank" rel="noopener">
+          Abrir el mapa
+        </a>
+        <a class="enlace" href="#contacto">Somos 8 o más</a>
+      </div>
+      <p class="nota">
+        Es una muestra: el mapa abre en {negocio.ciudad}, porque la dirección es de ejemplo.
+      </p>
+    </div>
+    <dl>
+      <div data-hoy hidden>
+        <dt>Hoy</dt>
+        <dd data-estado></dd>
+      </div>
+      <div>
+        <dt>Horario</dt>
+        <dd>{HORARIO_DIAS}<br />{HORARIO_HORAS}</dd>
+      </div>
+      <div>
+        <dt>Dirección</dt>
+        <dd><address>{negocio.direccion}, {negocio.zona}</address></dd>
+      </div>
+      <div>
+        <dt>WhatsApp</dt>
+        <dd>
+          {negocio.whatsappVisible}, también para pedir y recoger
+          <a
+            class="enlace whatsapp"
+            href={enlaceWhatsApp('Hola, quiero saber cómo llegar.')}
+            target="_blank"
+            rel="noopener">Pregúntanos cómo llegar por WhatsApp</a
+          >
+        </dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<style>
+  .amanecer {
+    background: linear-gradient(var(--color-amanecer), var(--color-fondo) 70%);
+  }
+
+  /* La casa sale del amanecer. */
+  .paisaje {
+    height: min(56vw, 680px);
+    background: var(--color-amanecer);
+    -webkit-mask: linear-gradient(transparent, #000 34%);
+    mask: linear-gradient(transparent, #000 34%);
+  }
+
+  .paisaje img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 60%;
+  }
+
+  .datos {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: start;
+    padding-block: clamp(3rem, 5vw, 4.5rem) clamp(4rem, 8vw, 7rem);
+  }
+
+  h2 {
+    max-width: 11em;
+    margin-bottom: 1.5rem;
+    font-size: var(--texto-seccion-dia);
+  }
+
+  .datos__relato {
+    max-width: 33rem;
+    font-size: var(--texto-dato);
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-5);
+    margin-top: var(--espacio-6);
+  }
+
+  .enlace {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .nota {
+    max-width: 33rem;
+    margin-top: var(--espacio-4);
+    color: var(--color-texto-secundario);
+    font-size: var(--texto-sm);
+  }
+
+  dl {
+    display: grid;
+    gap: 1.35rem;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    font-size: var(--texto-dato);
+  }
+
+  address {
+    font-style: normal;
+  }
+
+  .whatsapp {
+    display: flex;
+    width: fit-content;
+    font-size: var(--texto-base);
+  }
+
+  @media (max-width: 760px) {
+    .paisaje {
+      height: 78vw;
+    }
+
+    .datos {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .acciones .boton-portada {
+      width: 100%;
+    }
+  }
+</style>
